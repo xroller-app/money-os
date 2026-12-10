@@ -308,3 +308,11 @@ html[dir="rtl"] select{background-position:18px 52%,23px 52%}
 .nw-acc{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);display:grid;gap:6px}
 .plan-row.mini{padding:8px 10px;background:transparent;border:0;border-radius:8px}
 @media(max-width:760px){.filters-actions{margin-inline-start:0;width:100%}}
+
+/* phase 4: spaces */
+.row-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
+.row-form label{flex:1;min-width:160px;margin:0}
+.mem-actions{display:flex;gap:6px;align-items:center}
+.role-sel{width:auto;min-width:110px;padding:6px 8px;font-size:12.5px}
+.icon-btn.danger{color:var(--neg)}
+#spacesCard{margin-top:18px}

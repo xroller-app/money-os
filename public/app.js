@@ -61,6 +61,13 @@ const I18N = {
     export_backup: 'نسخة احتياطية', export_accounts: 'تصدير الحسابات', export_planning: 'تصدير التخطيط',
     nw_hint: 'أرصدتك + اللي ليك − اللي عليك', no_flow: 'مفيش حركة كفاية لسه',
     best_month: 'أحسن شهر', worst_month: 'أصعب شهر', cumulative: 'التراكمي',
+    spaces: 'المساحات', space_personal: 'شخصية', space_family: 'عيلة', space_business: 'شغل',
+    create_space: 'مساحة جديدة', space_name: 'اسم المساحة', members: 'الأعضاء', add_member: 'إضافة عضو',
+    member_email: 'إيميل العضو', role: 'الصلاحية', role_owner: 'مالك', role_admin: 'مدير', role_member: 'عضو', role_viewer: 'مشاهدة فقط',
+    switch_space: 'تبديل', active_space: 'المساحة الحالية', leave_space: 'خروج من المساحة', remove_member: 'إزالة',
+    viewer_note: 'صلاحية المشاهدة فقط: تقدر تشوف كل حاجة لكن مش تقدر تضيف أو تعدّل.', space_created: 'اتعملت المساحة',
+    email_hint: 'تقدر تعدّل إيميلك، وهو اللي بتدخل بيه.', member_added: 'اتضاف العضو', user_not_found: 'مفيش مستخدم بالإيميل ده',
+    already_member: 'العضو ده موجود بالفعل', email_taken: 'الإيميل ده مستخدم بالفعل',
   },
   en: {
     brand_sub: 'Your personal finance system',
@@ -121,6 +128,13 @@ const I18N = {
     export_backup: 'Full backup', export_accounts: 'Export accounts', export_planning: 'Export planning',
     nw_hint: 'Your balances + what you are owed - what you owe', no_flow: 'Not enough activity yet',
     best_month: 'Best month', worst_month: 'Toughest month', cumulative: 'Cumulative',
+    spaces: 'Spaces', space_personal: 'Personal', space_family: 'Family', space_business: 'Business',
+    create_space: 'New space', space_name: 'Space name', members: 'Members', add_member: 'Add member',
+    member_email: 'Member email', role: 'Role', role_owner: 'Owner', role_admin: 'Admin', role_member: 'Member', role_viewer: 'View only',
+    switch_space: 'Switch', active_space: 'Current space', leave_space: 'Leave space', remove_member: 'Remove',
+    viewer_note: 'View-only access: you can see everything, but cannot add or change anything.', space_created: 'Space created',
+    email_hint: 'You can change your email; you sign in with it.', member_added: 'Member added', user_not_found: 'No user with that email',
+    already_member: 'That person is already a member', email_taken: 'That email is already in use',
   },
 };
 
@@ -702,12 +716,33 @@ async function renderReports(view) {
 /* ---------------- settings ---------------- */
 async function renderSettings(view) {
   const u = S.user;
+  const [sp, mem] = await Promise.all([
+    api('/api/spaces').catch(() => ({ spaces: [], can_manage: false })),
+    api('/api/members').catch(() => ({ members: [], can_manage: false })),
+  ]);
+  S.spaces = sp;
+  const kindLabel = (k) => t('space_' + (k === 'family' ? 'family' : k === 'business' ? 'business' : 'personal'));
+  const roleLabel = (r) => t('role_' + (['owner', 'admin', 'member', 'viewer'].includes(r) ? r : 'member'));
+  const activeSpace = (sp.spaces || []).find((x) => x.active);
+  const spaceRows = (sp.spaces || []).map((x) =>
+    '<div class="plan-row mini"><div class="pr-top"><span>' + esc(x.name) + ' <i class="muted">· ' + esc(kindLabel(x.kind)) + ' · ' + esc(roleLabel(x.role)) + ' · ' + x.member_count + '</i></span>' +
+    (x.active ? '<span class="pill sm">' + esc(t('active_space')) + '</span>'
+      : '<button class="btn btn-ghost btn-sm" data-switch="' + x.id + '">' + esc(t('switch_space')) + '</button>') + '</div></div>').join('');
+  const memberRows = (mem.members || []).map((m) =>
+    '<div class="plan-row mini"><div class="pr-top"><span>' + esc(m.name) + ' <i class="muted">· ' + esc(m.email) + '</i></span>' +
+    (mem.can_manage && m.role !== 'owner'
+      ? '<span class="mem-actions"><select class="role-sel" data-user="' + m.user_id + '">' +
+          ['admin', 'member', 'viewer'].map((r) => '<option value="' + r + '"' + (m.role === r ? ' selected' : '') + '>' + esc(roleLabel(r)) + '</option>').join('') +
+        '</select><button class="icon-btn danger" data-remove="' + m.user_id + '" title="' + esc(t('remove_member')) + '">' + icon('trash') + '</button></span>'
+      : '<span class="pill sm">' + esc(roleLabel(m.role)) + '</span>') + '</div></div>').join('');
+
   view.innerHTML =
     '<div class="grid two">' +
       '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('settings')) + '</h3></div>' +
         '<form id="profileForm" class="sheet-form">' +
           '<label><span>' + esc(t('name')) + '</span><input name="name" value="' + esc(u.name) + '" maxlength="80"></label>' +
-          '<label><span>' + esc(t('email')) + '</span><input value="' + esc(u.email) + '" dir="ltr" disabled></label>' +
+          '<label><span>' + esc(t('email')) + '</span><input name="email" value="' + esc(u.email) + '" type="email" dir="ltr" required></label>' +
+          '<p class="hint">' + esc(t('email_hint')) + '</p>' +
           '<label><span>' + esc(t('currency')) + '</span><select name="currency">' +
             ['SAR', 'AED', 'EGP', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'USD', 'EUR', 'GBP'].map((c) => '<option' + (u.currency === c ? ' selected' : '') + '>' + c + '</option>').join('') +
           '</select></label>' +
@@ -722,16 +757,35 @@ async function renderSettings(view) {
         '</form>' +
         '<hr class="hr"><button class="btn btn-danger" id="logoutBtn">' + esc(t('logout')) + '</button>' +
       '</div>' +
+    '</div>' +
+    '<div class="card card-pad" id="spacesCard">' +
+      '<div class="card-head"><h3>' + esc(t('spaces')) + '</h3><span class="pill sm">' + esc(kindLabel(activeSpace ? activeSpace.kind : 'personal')) + '</span></div>' +
+      '<div class="nw-rows">' + (spaceRows || '') + '</div>' +
+      (sp.role === 'viewer' ? '<p class="hint">' + esc(t('viewer_note')) + '</p>' : '') +
+      '<form id="spaceForm" class="sheet-form row-form">' +
+        '<label><span>' + esc(t('space_name')) + '</span><input name="name" maxlength="60" required></label>' +
+        '<label><span>' + esc(t('create_space')) + '</span><select name="kind"><option value="family">' + esc(t('space_family')) + '</option><option value="business">' + esc(t('space_business')) + '</option></select></label>' +
+        '<button class="btn btn-ghost" type="submit">' + esc(t('create_space')) + '</button>' +
+      '</form>' +
+      '<hr class="hr">' +
+      '<div class="card-head"><h3>' + esc(t('members')) + '</h3></div>' +
+      '<div class="nw-rows">' + (memberRows || '') + '</div>' +
+      (mem.can_manage ? '<form id="memberForm" class="sheet-form row-form">' +
+        '<label><span>' + esc(t('member_email')) + '</span><input name="email" type="email" dir="ltr" required></label>' +
+        '<label><span>' + esc(t('role')) + '</span><select name="role"><option value="member">' + esc(t('role_member')) + '</option><option value="viewer">' + esc(t('role_viewer')) + '</option><option value="admin">' + esc(t('role_admin')) + '</option></select></label>' +
+        '<button class="btn btn-ghost" type="submit">' + esc(t('add_member')) + '</button>' +
+      '</form>' : '') +
     '</div>';
+
   $('#profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
     try {
-      const out = await api('/api/me', { method: 'PATCH', body: { name: f.name.value, currency: f.currency.value } });
+      const out = await api('/api/me', { method: 'PATCH', body: { name: f.name.value, email: f.email.value, currency: f.currency.value } });
       S.user = out.user;
       applyLang(S.user.lang);
       toast(t('saved'));
-    } catch (err) { toast(t('error'), 'err'); }
+    } catch (err) { toast(err.code === 'email_taken' ? t('email_taken') : t('error'), 'err'); }
   });
   $('#passForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -748,6 +802,43 @@ async function renderSettings(view) {
     $('#app').classList.add('hidden');
     $('#auth').classList.remove('hidden');
   });
+  view.querySelectorAll('[data-switch]').forEach((b) => b.addEventListener('click', async () => {
+    await api('/api/spaces/' + b.dataset.switch + '/switch', { method: 'POST' });
+    await loadAll();
+    navigate('dashboard');
+  }));
+  const sf = $('#spaceForm');
+  if (sf) sf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const out = await api('/api/spaces', { method: 'POST', body: { name: sf.name.value, kind: sf.kind.value } });
+      await api('/api/spaces/' + out.id + '/switch', { method: 'POST' });
+      await loadAll();
+      toast(t('space_created'));
+      navigate('dashboard');
+    } catch (err) { toast(t('error'), 'err'); }
+  });
+  const mf = $('#memberForm');
+  if (mf) mf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('/api/members', { method: 'POST', body: { email: mf.email.value, role: mf.role.value } });
+      toast(t('member_added'));
+      navigate('settings');
+    } catch (err) {
+      const msg = err.code === 'user_not_found' ? t('user_not_found') : err.code === 'already_member' ? t('already_member') : t('error');
+      toast(msg, 'err');
+    }
+  });
+  view.querySelectorAll('.role-sel').forEach((sel) => sel.addEventListener('change', async () => {
+    try { await api('/api/members/' + sel.dataset.user, { method: 'PATCH', body: { role: sel.value } }); toast(t('saved')); }
+    catch (err) { toast(t('error'), 'err'); }
+  }));
+  view.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(t('confirm_del'))) return;
+    try { await api('/api/members/' + b.dataset.remove, { method: 'DELETE' }); navigate('settings'); }
+    catch (err) { toast(t('error'), 'err'); }
+  }));
 }
 
 /* ---------------- entry form ---------------- */

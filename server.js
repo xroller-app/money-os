@@ -8,6 +8,7 @@ const R1 = require('./lib/routes1');
 const R2 = require('./lib/routes2');
 const R3 = require('./lib/routes3');
 const R4 = require('./lib/routes4');
+const R5 = require('./lib/routes5');
 
 const PORT = Number(process.env.PORT || 10000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -100,6 +101,14 @@ const ROUTES = [
   ['GET', /^\/api\/export\/accounts\.csv$/, R4.exportAccountsCsv],
   ['GET', /^\/api\/export\/planning\.csv$/, R4.exportPlanningCsv],
   ['GET', /^\/api\/export\/backup\.json$/, R4.exportJson],
+  ['GET', /^\/api\/spaces$/, R5.listSpaces],
+  ['POST', /^\/api\/spaces$/, R5.createSpace],
+  ['PATCH', /^\/api\/spaces$/, R5.updateSpace],
+  ['POST', /^\/api\/spaces\/([^/]+)\/switch$/, R5.switchSpace, ['id']],
+  ['GET', /^\/api\/members$/, R5.listMembers],
+  ['POST', /^\/api\/members$/, R5.addMember],
+  ['PATCH', /^\/api\/members\/([^/]+)$/, R5.updateMember, ['userId']],
+  ['DELETE', /^\/api\/members\/([^/]+)$/, R5.removeMember, ['userId']],
 ];
 
 const server = http.createServer(async (req, res) => {
@@ -119,6 +128,13 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname.startsWith('/api/')) {
       const method = req.method.toUpperCase();
+      // viewers are read-only on every money endpoint
+      if (method !== 'GET' && /^\/api\/(entries|accounts|categories|budgets|debts|goals|subs)/.test(pathname)) {
+        const u = await C.currentUser(req);
+        if (!u) return C.fail(res, 401, 'unauthorized');
+        const role = await R5.roleFor(u.id, (await C.spaceFor(u)));
+        if (role === 'viewer') return C.fail(res, 403, 'read_only');
+      }
       let pathMatched = false;
       for (const [m, re, handler, names] of ROUTES) {
         const match = re.exec(pathname);
