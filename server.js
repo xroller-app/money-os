@@ -20,6 +20,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
+  '.apk': 'application/vnd.android.package-archive',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -54,6 +55,7 @@ function serveStatic(req, res, pathname) {
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
       'X-Frame-Options': 'SAMEORIGIN',
+      ...(ext === '.apk' ? { 'Content-Disposition': 'attachment; filename="money-os-bridge.apk"' } : {}),
     });
     res.end(data);
   });

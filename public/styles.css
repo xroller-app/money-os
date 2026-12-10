@@ -334,3 +334,7 @@ html[dir="rtl"] select{background-position:18px 52%,23px 52%}
 .token-box{display:grid;gap:6px;margin-top:12px;padding:12px;border-radius:12px;background:rgba(201,162,75,.08);border:1px solid rgba(201,162,75,.25)}
 .token-box i{font-style:normal;font-size:12px;color:var(--mut)}
 .token-box code{font-size:13px;word-break:break-all;color:var(--gold)}
+
+/* android app card */
+.apk-steps{display:grid;gap:8px;margin-top:14px;font-size:13px;color:var(--mut);line-height:1.7}
+.apk-steps i{font-style:normal;font-size:12px;color:var(--mut2)}
