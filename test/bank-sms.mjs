@@ -28,7 +28,12 @@ const token = dev.data.token;
 ok((await call(j, 'GET', '/api/devices')).data.devices.length === 1, 'device listed');
 
 // HTTPS guard + token guard
-ok((await call(null, 'POST', '/api/bank/sms', { messages: [{ id: 'x', body: 'x' }] })).status === 400, 'plain HTTP ingest refused');
+if (BASE.startsWith('http://')) {
+  ok((await call(null, 'POST', '/api/bank/sms', { messages: [{ id: 'x', body: 'x' }] }, { 'X-Forwarded-Proto': 'http' })).status === 400, 'plain HTTP ingest refused');
+} else {
+  // behind the HTTPS proxy every request arrives as https, so the guard is exercised locally only
+  console.log('  SKIP  plain HTTP ingest refused (running against an https host)');
+}
 const H = { 'X-Forwarded-Proto': 'https' };
 ok((await call(null, 'POST', '/api/bank/sms', { messages: [{ id: 'x', body: 'x' }] }, H)).status === 401, 'missing device token refused');
 ok((await call(null, 'POST', '/api/bank/sms', { messages: [{ id: 'x', body: 'x' }] }, { ...H, 'X-Device-Token': 'deadbeef' })).status === 401, 'bad device token refused');
