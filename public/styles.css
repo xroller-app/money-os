@@ -316,3 +316,16 @@ html[dir="rtl"] select{background-position:18px 52%,23px 52%}
 .role-sel{width:auto;min-width:110px;padding:6px 8px;font-size:12.5px}
 .icon-btn.danger{color:var(--neg)}
 #spacesCard{margin-top:18px}
+
+/* statement import */
+.imp-tbl td{vertical-align:middle}
+.imp-desc{max-width:320px}
+.imp-tbl .imp-kind,.imp-tbl .imp-cat{width:auto;min-width:110px;padding:6px 8px;font-size:12.5px}
+.row-dup{opacity:.55}
+.row-bad{background:rgba(240,114,90,.06)}
+.imp-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.imp-totals{display:flex;gap:18px;font-size:13px;color:var(--mut)}
+.pill.warn{background:rgba(224,164,88,.14);color:#E0A458;border:1px solid rgba(224,164,88,.3)}
+.pill.bad{background:rgba(240,114,90,.14);color:#F0725A;border:1px solid rgba(240,114,90,.3)}
+.pill.ok{background:rgba(79,209,165,.12);color:#4FD1A5;border:1px solid rgba(79,209,165,.3)}
+.bad-text{color:#F0725A}

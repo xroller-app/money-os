@@ -9,6 +9,7 @@ const R2 = require('./lib/routes2');
 const R3 = require('./lib/routes3');
 const R4 = require('./lib/routes4');
 const R5 = require('./lib/routes5');
+const R6 = require('./lib/routes6');
 
 const PORT = Number(process.env.PORT || 10000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -17,6 +18,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -109,6 +111,9 @@ const ROUTES = [
   ['POST', /^\/api\/members$/, R5.addMember],
   ['PATCH', /^\/api\/members\/([^/]+)$/, R5.updateMember, ['userId']],
   ['DELETE', /^\/api\/members\/([^/]+)$/, R5.removeMember, ['userId']],
+  ['POST', /^\/api\/import\/preview$/, R6.preview],
+  ['POST', /^\/api\/import\/commit$/, R6.commit],
+  ['GET', /^\/api\/import\/history$/, R6.history],
 ];
 
 const server = http.createServer(async (req, res) => {

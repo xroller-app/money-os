@@ -68,6 +68,12 @@ const I18N = {
     viewer_note: 'صلاحية المشاهدة فقط: تقدر تشوف كل حاجة لكن مش تقدر تضيف أو تعدّل.', space_created: 'اتعملت المساحة',
     email_hint: 'تقدر تعدّل إيميلك، وهو اللي بتدخل بيه.', member_added: 'اتضاف العضو', user_not_found: 'مفيش مستخدم بالإيميل ده',
     already_member: 'العضو ده موجود بالفعل', email_taken: 'الإيميل ده مستخدم بالفعل',
+    nav_import: 'استيراد', import_title: 'استيراد كشف حساب الراجحي', import_hint: 'من تطبيق الراجحي: مستنداتي ← طلب مستند جديد ← كشف حساب، ونزّل الـPDF. الملف بيتقرأ في المتصفح وبيتبعت لنا الحركات بس، والملف الأصلي مش بيترفع ولا بيتخزن.',
+    import_account: 'الحساب', import_file: 'ملف الكشف', import_parse: 'اقرأ الكشف', import_working: 'بقرأ الكشف…', import_pick_file: 'اختار ملف PDF الأول',
+    import_too_big: 'الملف كبير (الحد ٨ ميجا)', import_no_rows: 'مش لاقي حركات في الملف', import_failed: 'مش قدرت أقرأ الملف، تأكد إنه PDF من الراجحي',
+    import_review_title: 'مراجعة قبل الحفظ', import_ok: 'جاهز', import_dup: 'مكرر', import_review: 'راجعها', import_kind: 'النوع',
+    import_commit: 'حفظ الحركات', import_done: 'اتحفظت', import_none_selected: 'مفيش حركات مختارة', import_same_file: 'الكشف ده اترفع قبل كده — الحركات المكررة مش هتتحفظ تاني.',
+    import_history: 'الكشوف المستوردة',
   },
   en: {
     brand_sub: 'Your personal finance system',
@@ -135,6 +141,12 @@ const I18N = {
     viewer_note: 'View-only access: you can see everything, but cannot add or change anything.', space_created: 'Space created',
     email_hint: 'You can change your email; you sign in with it.', member_added: 'Member added', user_not_found: 'No user with that email',
     already_member: 'That person is already a member', email_taken: 'That email is already in use',
+    nav_import: 'Import', import_title: 'Import a Rajhi statement', import_hint: 'In the Rajhi app: Documents > Request new document > Account statement, then download the PDF. The file is read in your browser; only the transactions are sent, and the original file is never uploaded or stored.',
+    import_account: 'Account', import_file: 'Statement file', import_parse: 'Read statement', import_working: 'Reading the statement…', import_pick_file: 'Choose a PDF first',
+    import_too_big: 'File is too large (8 MB limit)', import_no_rows: 'No transactions found in the file', import_failed: 'Could not read that file - make sure it is a Rajhi PDF',
+    import_review_title: 'Review before saving', import_ok: 'Ready', import_dup: 'Duplicate', import_review: 'Review', import_kind: 'Type',
+    import_commit: 'Save transactions', import_done: 'Saved', import_none_selected: 'No transactions selected', import_same_file: 'This statement was imported before - duplicate rows will not be saved again.',
+    import_history: 'Imported statements',
   },
 };
 
@@ -350,6 +362,7 @@ async function loadAll() {
 const TITLES = {
   dashboard: ['nav_dashboard', 'this_month'],
   planning: ['nav_planning', ''],
+  import: ['nav_import', ''],
   transactions: ['nav_transactions', ''],
   accounts: ['nav_accounts', ''],
   categories: ['nav_categories', ''],
@@ -374,6 +387,7 @@ async function navigate(route) {
     if (route === 'accounts') await renderAccounts(view);
     if (route === 'categories') await renderCategories(view);
     if (route === 'planning') await renderPlanning(view);
+    if (route === 'import') await renderImport(view);
     if (route === 'reports') await renderReports(view);
     if (route === 'settings') await renderSettings(view);
   } catch (err) {
@@ -1159,3 +1173,170 @@ async function renderAlerts(container) {
       '<div class="alert ' + (a.severity === 'high' ? 'hi' : '') + '">' + icon('bolt') + '<span>' + esc(label(a)) + '</span></div>').join('') + '</div>';
   } catch (e) { container.innerHTML = ''; }
 }
+
+/* ---------------- statement import (Rajhi PDF) ---------------- */
+let PDFJS = null;
+async function loadPdfJs() {
+  if (PDFJS) return PDFJS;
+  const mod = await import('/vendor/pdf.min.mjs');
+  mod.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+  PDFJS = mod;
+  return mod;
+}
+
+function normDate(s) {
+  const t = String(s || '').trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return t;
+  m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (m) {
+    const d = String(m[1]).padStart(2, '0');
+    const mo = String(m[2]).padStart(2, '0');
+    return m[3] + '-' + mo + '-' + d;
+  }
+  m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})$/);
+  if (m) return '20' + m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+  return '';
+}
+
+function parseStatementLines(lines) {
+  const rows = [];
+  lines.forEach((line) => {
+    const tokens = line.split(/\s+/).filter(Boolean);
+    const dateTok = tokens.find((t) => normDate(t));
+    if (!dateTok) return;
+    const date = normDate(dateTok);
+    const nums = [];
+    tokens.forEach((t) => {
+      const clean = t.replace(/[^\d.,-]/g, '');
+      if (/^-?\d{1,3}(,\d{3})*(\.\d{1,3})?$/.test(clean) && clean !== '') nums.push(clean);
+    });
+    if (nums.length < 2) return;
+    const balance = nums[nums.length - 1];
+    const amount = nums[nums.length - 2];
+    const desc = tokens.filter((t) => t !== dateTok && !nums.includes(t)).join(' ').trim();
+    rows.push({ date, description: desc || 'حركة من الكشف', amount, balance });
+  });
+  return rows;
+}
+
+async function extractStatementRows(file) {
+  const pdfjs = await loadPdfJs();
+  const buf = await file.arrayBuffer();
+  const doc = await pdfjs.getDocument({ data: buf }).promise;
+  const lines = [];
+  for (let p = 1; p <= Math.min(doc.numPages, 40); p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    const byY = new Map();
+    tc.items.forEach((it) => {
+      if (!it.str || !it.str.trim()) return;
+      const y = Math.round(it.transform[5] / 3) * 3;
+      if (!byY.has(y)) byY.set(y, []);
+      byY.get(y).push({ x: it.transform[4], s: it.str });
+    });
+    [...byY.entries()].sort((a, b) => b[0] - a[0]).forEach(([, items]) => {
+      lines.push(items.sort((a, b) => a.x - b.x).map((i) => i.s.trim()).join(' '));
+    });
+  }
+  return parseStatementLines(lines);
+}
+
+async function renderImport(view) {
+  const hist = await api('/api/import/history').catch(() => ({ statements: [] }));
+  const accs = S.accounts || [];
+  const histRows = (hist.statements || []).map((s) =>
+    '<div class="plan-row mini"><div class="pr-top"><span>' + esc(dateLabel(String(s.created_at).slice(0, 10))) + '</span>' +
+    '<b class="num">' + s.imported_count + ' / ' + s.row_count + '</b></div>' +
+    '<i class="muted">' + fmt(s.total_credit) + ' ' + esc(t('income')) + ' · ' + fmt(s.total_debit) + ' ' + esc(t('expense')) + '</i></div>').join('');
+
+  view.innerHTML =
+    '<div class="card card-pad" id="impTop">' +
+      '<div class="card-head"><h3>' + esc(t('import_title')) + '</h3><span class="pill sm">PDF</span></div>' +
+      '<p class="hint">' + esc(t('import_hint')) + '</p>' +
+      '<div class="row-form">' +
+        '<label><span>' + esc(t('import_account')) + '</span><select id="impAcc">' + accs.map((a) => '<option value="' + a.id + '">' + esc(a.name) + '</option>').join('') + '</select></label>' +
+        '<label><span>' + esc(t('import_file')) + '</span><input id="impFile" type="file" accept="application/pdf,.pdf"></label>' +
+        '<button class="btn btn-gold" id="impParse">' + esc(t('import_parse')) + '</button>' +
+      '</div>' +
+      '<div id="impStatus" class="hint"></div>' +
+    '</div>' +
+    '<div id="impReview"></div>' +
+    '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('import_history')) + '</h3></div>' +
+      '<div class="nw-rows">' + (histRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div></div>';
+
+  const parseBtn = $('#impParse');
+  parseBtn.addEventListener('click', async () => {
+    const file = $('#impFile').files[0];
+    const status = $('#impStatus');
+    if (!file) { status.textContent = t('import_pick_file'); return; }
+    if (file.size > 8 * 1024 * 1024) { status.textContent = t('import_too_big'); return; }
+    status.textContent = t('import_working');
+    try {
+      const rows = await extractStatementRows(file);
+      if (!rows.length) { status.textContent = t('import_no_rows'); return; }
+      const out = await api('/api/import/preview', { method: 'POST', body: { rows, account_id: $('#impAcc').value } });
+      S.importPreview = out;
+      status.textContent = '';
+      renderImportReview(out, $('#impAcc').value);
+    } catch (err) {
+      status.textContent = t('import_failed');
+    }
+  });
+}
+
+function renderImportReview(pv, accountId) {
+  const host = $('#impReview');
+  const catOptions = (kind, sel) => S.categories.filter((c) => c.kind === (kind === 'credit' ? 'income' : 'expense'))
+    .map((c) => '<option value="' + c.id + '"' + (sel === c.id ? ' selected' : '') + '>' + esc(catName(c)) + '</option>').join('');
+  const rows = pv.rows.map((r) => {
+    const bad = r.balance_ok === false || !r.date || !r.amount;
+    const status = r.duplicate ? '<span class="pill sm warn">' + esc(t('import_dup')) + '</span>'
+      : bad ? '<span class="pill sm bad">' + esc(t('import_review')) + '</span>'
+      : '<span class="pill sm ok">' + esc(t('import_ok')) + '</span>';
+    return '<tr class="' + (r.duplicate ? 'row-dup' : bad ? 'row-bad' : '') + '" data-i="' + r.i + '">' +
+      '<td><input type="checkbox" class="imp-chk"' + (r.duplicate || !r.amount ? '' : ' checked') + '></td>' +
+      '<td class="nowrap">' + esc(r.date || '—') + '</td>' +
+      '<td class="imp-desc">' + esc(r.description) + '</td>' +
+      '<td><select class="imp-kind"><option value="debit"' + (r.kind !== 'credit' ? ' selected' : '') + '>' + esc(t('expense')) + '</option>' +
+        '<option value="credit"' + (r.kind === 'credit' ? ' selected' : '') + '>' + esc(t('income')) + '</option></select></td>' +
+      '<td class="num">' + fmt(r.amount) + '</td>' +
+      '<td><select class="imp-cat">' + catOptions(r.kind, r.category_id) + '</select></td>' +
+      '<td>' + status + '</td></tr>';
+  }).join('');
+
+  host.innerHTML =
+    '<div class="card card-pad">' +
+      '<div class="card-head"><h3>' + esc(t('import_review_title')) + '</h3>' +
+        '<span class="pill sm">' + pv.counts.rows + ' ' + esc(t('entries')) + ' · ' + pv.counts.duplicates + ' ' + esc(t('import_dup')) + ' · ' + pv.counts.needs_review + ' ' + esc(t('import_review')) + '</span></div>' +
+      (pv.already_imported ? '<p class="hint bad-text">' + esc(t('import_same_file')) + '</p>' : '') +
+      '<div class="table-wrap"><table class="tbl imp-tbl"><thead><tr><th></th><th>' + esc(t('date')) + '</th><th>' + esc(t('description')) + '</th><th>' + esc(t('import_kind')) + '</th><th>' + esc(t('amount')) + '</th><th>' + esc(t('category')) + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="imp-foot"><div class="imp-totals"><span>' + esc(t('income')) + ': <b class="num pos">' + fmt(pv.totals.credit) + '</b></span>' +
+        '<span>' + esc(t('expense')) + ': <b class="num neg">' + fmt(pv.totals.debit) + '</b></span></div>' +
+        '<button class="btn btn-gold" id="impCommit">' + esc(t('import_commit')) + '</button></div>' +
+    '</div>';
+
+  $('#impCommit').addEventListener('click', async () => {
+    const items = [];
+    host.querySelectorAll('tr[data-i]').forEach((tr) => {
+      const chk = tr.querySelector('.imp-chk');
+      if (!chk.checked) return;
+      const i = Number(tr.dataset.i);
+      const r = pv.rows.find((x) => x.i === i);
+      items.push({ date: r.date, description: r.description, amount: r.amount, balance: r.balance, hash: r.hash, kind: tr.querySelector('.imp-kind').value, category_id: tr.querySelector('.imp-cat').value });
+    });
+    if (!items.length) { toast(t('import_none_selected'), 'err'); return; }
+    const btn = $('#impCommit');
+    btn.disabled = true;
+    try {
+      const out = await api('/api/import/commit', { method: 'POST', body: { account_id: accountId, fingerprint: pv.fingerprint, items } });
+      toast(t('import_done') + ' ' + out.imported);
+      await loadAll();
+      navigate('import');
+    } catch (err) {
+      toast(t('error'), 'err');
+      btn.disabled = false;
+    }
+  });
+}
+
