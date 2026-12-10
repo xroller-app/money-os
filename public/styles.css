@@ -278,3 +278,6 @@ html[dir="rtl"] select{background-position:18px 52%,23px 52%}
   .detail-grid{grid-template-columns:1fr}
 }
 .rev-tag{font-style:normal;font-size:11px;color:var(--mut2);vertical-align:middle}
+
+.tbl td.nowrap{white-space:nowrap}
+.row-amt{direction:ltr}

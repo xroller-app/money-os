@@ -356,7 +356,7 @@ function entryRow(e) {
   return '<button class="row" data-entry="' + e.id + '">' +
     '<span class="row-dot" style="background:' + dot + '"></span>' +
     '<span class="row-main"><b>' + esc(title) + '</b><i>' + esc(sub) + '</i></span>' +
-    '<span class="row-amt ' + cls + ' num">' + sign + fmt(e.total) + (e.is_reversal ? ' <i class="rev-tag">↺</i>' : '') + '</span>' +
+    '<span class="row-amt ' + cls + ' num" dir="ltr">' + sign + fmt(e.total) + (e.is_reversal ? ' <i class="rev-tag">↺</i>' : '') + '</span>' +
     '</button>';
 }
 
@@ -595,7 +595,7 @@ async function renderReports(view) {
     api('/api/reports/categories?kind=expense&from=' + fromIso + '&to=' + toIso),
   ]);
   const rows = (monthly.months || []).slice().reverse().map((m) =>
-    '<tr><td>' + esc(monthLabel(m.month)) + '</td><td class="num pos">' + fmt(m.income) + '</td><td class="num neg">' + fmt(m.expense) + '</td>' +
+    '<tr><td class="nowrap">' + esc(monthLabel(m.month)) + '</td><td class="num pos">' + fmt(m.income) + '</td><td class="num neg">' + fmt(m.expense) + '</td>' +
     '<td class="num ' + (m.net >= 0 ? 'pos' : 'neg') + '">' + fmt(m.net) + '</td><td class="num muted">' + m.count + '</td></tr>').join('');
   const maxCat = Math.max(1, ...cats.categories.map((c) => c.total));
   const catRows = cats.categories.map((c) =>
