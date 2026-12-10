@@ -329,3 +329,8 @@ html[dir="rtl"] select{background-position:18px 52%,23px 52%}
 .pill.bad{background:rgba(240,114,90,.14);color:#F0725A;border:1px solid rgba(240,114,90,.3)}
 .pill.ok{background:rgba(79,209,165,.12);color:#4FD1A5;border:1px solid rgba(79,209,165,.3)}
 .bad-text{color:#F0725A}
+
+/* bank SMS bridge */
+.token-box{display:grid;gap:6px;margin-top:12px;padding:12px;border-radius:12px;background:rgba(201,162,75,.08);border:1px solid rgba(201,162,75,.25)}
+.token-box i{font-style:normal;font-size:12px;color:var(--mut)}
+.token-box code{font-size:13px;word-break:break-all;color:var(--gold)}

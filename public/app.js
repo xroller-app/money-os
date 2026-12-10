@@ -74,6 +74,9 @@ const I18N = {
     import_review_title: 'مراجعة قبل الحفظ', import_ok: 'جاهز', import_dup: 'مكرر', import_review: 'راجعها', import_kind: 'النوع',
     import_commit: 'حفظ الحركات', import_done: 'اتحفظت', import_none_selected: 'مفيش حركات مختارة', import_same_file: 'الكشف ده اترفع قبل كده — الحركات المكررة مش هتتحفظ تاني.',
     import_history: 'الكشوف المستوردة',
+    bridge_title: 'جسر رسائل البنك', bridge_hint: 'التطبيق الجانبي على الأندرويد بيقرأ رسائل الراجحي ويبعتها هنا بتوكن خاص بالجهاز. الرسائل اللي مش مفهومة بتتحول لقائمة مراجعة بدل ما تتسجل غلط.',
+    device_name: 'اسم الجهاز', device_name_ph: 'مثلاً: موبايل سيد', new_token: 'توليد توكن', token_once: 'التوكن ده بيظهر مرة واحدة — انسخه على الموبايل',
+    sms_inbox: 'رسائل البنك', sms_posted: 'اتسجلت', sms_review: 'محتاجة مراجعة', no_devices: 'مفيش أجهزة متصلة', never: 'لسه ما اتصلش', revoke: 'إلغاء',
   },
   en: {
     brand_sub: 'Your personal finance system',
@@ -147,6 +150,9 @@ const I18N = {
     import_review_title: 'Review before saving', import_ok: 'Ready', import_dup: 'Duplicate', import_review: 'Review', import_kind: 'Type',
     import_commit: 'Save transactions', import_done: 'Saved', import_none_selected: 'No transactions selected', import_same_file: 'This statement was imported before - duplicate rows will not be saved again.',
     import_history: 'Imported statements',
+    bridge_title: 'Bank SMS bridge', bridge_hint: 'The Android companion app reads Rajhi messages and sends them here with a device token. Messages it cannot understand go to a review list instead of being recorded wrong.',
+    device_name: 'Device name', device_name_ph: 'e.g. Sayed phone', new_token: 'Generate token', token_once: 'This token is shown once - copy it to the phone',
+    sms_inbox: 'Bank messages', sms_posted: 'Recorded', sms_review: 'Needs review', no_devices: 'No devices connected yet', never: 'never', revoke: 'Revoke',
   },
 };
 
@@ -1263,8 +1269,10 @@ async function renderImport(view) {
     '</div>' +
     '<div id="impReview"></div>' +
     '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('import_history')) + '</h3></div>' +
-      '<div class="nw-rows">' + (histRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div></div>';
+      '<div class="nw-rows">' + (histRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div></div>' +
+    '<div id="bridgeHost"></div>';
 
+  if ($('#bridgeHost')) renderBridge($('#bridgeHost'));
   const parseBtn = $('#impParse');
   parseBtn.addEventListener('click', async () => {
     const file = $('#impFile').files[0];
@@ -1338,5 +1346,57 @@ function renderImportReview(pv, accountId) {
       btn.disabled = false;
     }
   });
+}
+
+
+/* ---------------- bank SMS bridge (device + inbox) ---------------- */
+async function renderBridge(host) {
+  const [dev, inbox] = await Promise.all([
+    api('/api/devices').catch(() => ({ devices: [] })),
+    api('/api/sms/inbox').catch(() => ({ messages: [] })),
+  ]);
+  const devRows = (dev.devices || []).map((d) =>
+    '<div class="plan-row mini"><div class="pr-top"><span>' + esc(d.name) + ' <i class="muted">· ' + esc(d.last_seen ? dateLabel(String(d.last_seen).slice(0, 10)) : t('never')) + '</i></span>' +
+    (d.revoked ? '<span class="pill sm bad">' + esc(t('revoked')) + '</span>'
+      : '<button class="icon-btn danger" data-revoke="' + d.id + '" title="' + esc(t('revoke')) + '">' + icon('trash') + '</button>') + '</div></div>').join('');
+  const inboxRows = (inbox.messages || []).slice(0, 12).map((m) => {
+    const badge = m.status === 'posted' ? '<span class="pill sm ok">' + esc(t('sms_posted')) + '</span>'
+      : m.status === 'duplicate' ? '<span class="pill sm warn">' + esc(t('import_dup')) + '</span>'
+      : '<span class="pill sm bad">' + esc(t('sms_review')) + '</span>';
+    const label = m.status === 'needs_review' ? (m.preview || m.note || '') : (m.merchant || '') + (m.last4 ? ' •' + m.last4 : '');
+    return '<div class="plan-row mini"><div class="pr-top"><span>' + esc(String(label).slice(0, 60)) + '</span>' + badge + '</div>' +
+      '<i class="muted">' + esc(m.received_at || '') + (m.amount ? ' · ' + fmt(m.kind === 'credit' ? m.amount : -m.amount) : '') + '</i></div>';
+  }).join('');
+
+  host.innerHTML =
+    '<div class="card card-pad">' +
+      '<div class="card-head"><h3>' + esc(t('bridge_title')) + '</h3><span class="pill sm">SMS</span></div>' +
+      '<p class="hint">' + esc(t('bridge_hint')) + '</p>' +
+      '<div class="nw-rows">' + (devRows || '<div class="empty">' + esc(t('no_devices')) + '</div>') + '</div>' +
+      '<form id="devForm" class="sheet-form row-form">' +
+        '<label><span>' + esc(t('device_name')) + '</span><input name="name" maxlength="60" placeholder="' + esc(t('device_name_ph')) + '"></label>' +
+        '<button class="btn btn-ghost" type="submit">' + esc(t('new_token')) + '</button>' +
+      '</form>' +
+      '<div id="devToken"></div>' +
+      '<hr class="hr">' +
+      '<div class="card-head"><h3>' + esc(t('sms_inbox')) + '</h3></div>' +
+      '<div class="nw-rows">' + (inboxRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div>' +
+    '</div>';
+
+  const f = $('#devForm');
+  if (f) f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const out = await api('/api/devices', { method: 'POST', body: { name: f.name.value || 'هاتف' } });
+      $('#devToken').innerHTML = '<div class="token-box"><i>' + esc(t('token_once')) + '</i><code dir="ltr">' + esc(out.token) + '</code></div>';
+      f.reset();
+      renderBridge(host);
+    } catch (err) { toast(t('error'), 'err'); }
+  });
+  host.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(t('confirm_del'))) return;
+    await api('/api/devices/' + b.dataset.revoke, { method: 'DELETE' });
+    renderBridge(host);
+  }));
 }
 

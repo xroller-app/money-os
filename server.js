@@ -10,6 +10,7 @@ const R3 = require('./lib/routes3');
 const R4 = require('./lib/routes4');
 const R5 = require('./lib/routes5');
 const R6 = require('./lib/routes6');
+const R7 = require('./lib/routes7');
 
 const PORT = Number(process.env.PORT || 10000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -114,6 +115,11 @@ const ROUTES = [
   ['POST', /^\/api\/import\/preview$/, R6.preview],
   ['POST', /^\/api\/import\/commit$/, R6.commit],
   ['GET', /^\/api\/import\/history$/, R6.history],
+  ['GET', /^\/api\/devices$/, R7.listDevices],
+  ['POST', /^\/api\/devices$/, R7.createDevice],
+  ['DELETE', /^\/api\/devices\/([^/]+)$/, R7.revokeDevice, ['id']],
+  ['POST', /^\/api\/bank\/sms$/, R7.ingest],
+  ['GET', /^\/api\/sms\/inbox$/, R7.inbox],
 ];
 
 const server = http.createServer(async (req, res) => {
