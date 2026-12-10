@@ -1,0 +1,136 @@
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const C = require('./lib/core');
+const R1 = require('./lib/routes1');
+const R2 = require('./lib/routes2');
+
+const PORT = Number(process.env.PORT || 10000);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function serveStatic(req, res, pathname) {
+  let rel = decodeURIComponent(pathname);
+  if (rel === '/' || rel === '') rel = '/index.html';
+  const file = path.join(PUBLIC_DIR, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!file.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403); res.end('forbidden'); return;
+  }
+  fs.readFile(file, (err, data) => {
+    if (err) {
+      // SPA fallback
+      fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (e2, html) => {
+        if (e2) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); return; }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(html);
+      });
+      return;
+    }
+    const ext = path.extname(file).toLowerCase();
+    const isHtml = ext === '.html';
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'same-origin',
+      'X-Frame-Options': 'SAMEORIGIN',
+    });
+    res.end(data);
+  });
+}
+
+// route table: [method, pattern, handler]
+const ROUTES = [
+  ['POST', /^\/api\/auth\/signup$/, R1.signup],
+  ['POST', /^\/api\/auth\/login$/, R1.login],
+  ['POST', /^\/api\/auth\/logout$/, R1.logout],
+  ['GET', /^\/api\/me$/, R1.me],
+  ['PATCH', /^\/api\/me$/, R1.updateMe],
+  ['POST', /^\/api\/me\/password$/, R1.changePassword],
+  ['GET', /^\/api\/accounts$/, R1.listAccounts],
+  ['POST', /^\/api\/accounts$/, R1.createAccount],
+  ['PATCH', /^\/api\/accounts\/([^/]+)$/, R1.updateAccount, ['id']],
+  ['DELETE', /^\/api\/accounts\/([^/]+)$/, R1.archiveAccount, ['id']],
+  ['GET', /^\/api\/categories$/, R1.listCategories],
+  ['POST', /^\/api\/categories$/, R1.createCategory],
+  ['PATCH', /^\/api\/categories\/([^/]+)$/, R1.updateCategory, ['id']],
+  ['DELETE', /^\/api\/categories\/([^/]+)$/, R1.deleteCategory, ['id']],
+  ['POST', /^\/api\/entries$/, R2.createEntry],
+  ['GET', /^\/api\/entries$/, R2.listEntries],
+  ['POST', /^\/api\/entries\/([^/]+)\/reverse$/, R2.reverseEntry, ['id']],
+  ['GET', /^\/api\/summary$/, R2.summary],
+  ['GET', /^\/api\/reports\/monthly$/, R2.reportMonthly],
+  ['GET', /^\/api\/reports\/categories$/, R2.reportCategories],
+  ['GET', /^\/api\/export\.csv$/, R2.exportCsv],
+];
+
+const server = http.createServer(async (req, res) => {
+  const started = Date.now();
+  try {
+    const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+    const pathname = url.pathname;
+
+    if (pathname === '/api/health') {
+      return C.json(res, 200, {
+        ok: true,
+        db: { type: C.db.kind, persistent: !!C.db.persistent },
+        uptime_s: Math.round(process.uptime()),
+        version: '1.0.0',
+      });
+    }
+
+    if (pathname.startsWith('/api/')) {
+      const method = req.method.toUpperCase();
+      let pathMatched = false;
+      for (const [m, re, handler, names] of ROUTES) {
+        const match = re.exec(pathname);
+        if (!match) continue;
+        pathMatched = true;
+        if (m !== method) continue;
+        req.params = {};
+        if (names) names.forEach((n, i) => { req.params[n] = decodeURIComponent(match[i + 1]); });
+        await handler(req, res);
+        return;
+      }
+      return C.fail(res, pathMatched ? 405 : 404, pathMatched ? 'method_not_allowed' : 'not_found');
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405); res.end('method not allowed'); return;
+    }
+    serveStatic(req, res, pathname);
+  } catch (err) {
+    const msg = err && err.message ? err.message : 'server_error';
+    if (/invalid json|body too large/.test(msg)) return C.fail(res, 400, msg.replace(/\s+/g, '_'));
+    console.error('request failed', req.method, req.url, msg);
+    C.fail(res, 500, 'server_error');
+  } finally {
+    if (process.env.LOG_REQUESTS) console.log(req.method, req.url, res.statusCode, Date.now() - started + 'ms');
+  }
+});
+
+async function boot() {
+  await C.initDb();
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log('finance-os listening on ' + PORT + ' (db: ' + C.db.kind + ')');
+  });
+}
+
+boot().catch((err) => {
+  console.error('boot failed', err);
+  process.exit(1);
+});

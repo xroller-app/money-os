@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090C">
+<title>Finance OS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0D12'/%3E%3Cpath d='M18 44V20h8l6 12 6-12h8v24h-7V31l-5 10h-4l-5-10v13z' fill='%23C9A24B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="boot" class="boot"><div class="boot-mark">M</div><div class="boot-line"></div></div>
+
+<section id="auth" class="auth hidden">
+  <div class="auth-art">
+    <div class="art-glow"></div>
+    <div class="art-inner">
+      <div class="brand brand-lg"><span class="mark">M</span><span class="brand-txt"><b>Money OS</b><i data-i18n="brand_sub"></i></span></div>
+      <h1 data-i18n="auth_headline"></h1>
+      <p data-i18n="auth_sub"></p>
+      <ul class="art-points">
+        <li data-i18n="point1"></li>
+        <li data-i18n="point2"></li>
+        <li data-i18n="point3"></li>
+      </ul>
+    </div>
+  </div>
+  <div class="auth-panel">
+    <div class="lang-switch" id="authLang"><button data-lang="ar">العربية</button><button data-lang="en">English</button></div>
+    <form id="loginForm" class="card form-card" autocomplete="on">
+      <h2 data-i18n="login_title"></h2>
+      <p class="muted" data-i18n="login_sub"></p>
+      <label><span data-i18n="email"></span><input type="email" name="email" required autocomplete="email" dir="ltr"></label>
+      <label><span data-i18n="password"></span><input type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
+      <button class="btn btn-gold" type="submit" data-i18n="login_btn"></button>
+      <div class="form-msg" id="loginMsg"></div>
+      <p class="switch-line"><span data-i18n="no_account"></span> <button type="button" class="link" data-goto="signup" data-i18n="create_one"></button></p>
+    </form>
+    <form id="signupForm" class="card form-card hidden" autocomplete="on">
+      <h2 data-i18n="signup_title"></h2>
+      <p class="muted" data-i18n="signup_sub"></p>
+      <label><span data-i18n="name"></span><input type="text" name="name" required autocomplete="name" maxlength="80"></label>
+      <label><span data-i18n="email"></span><input type="email" name="email" required autocomplete="email" dir="ltr"></label>
+      <label><span data-i18n="password"></span><input type="password" name="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
+      <button class="btn btn-gold" type="submit" data-i18n="signup_btn"></button>
+      <div class="form-msg" id="signupMsg"></div>
+      <p class="switch-line"><span data-i18n="have_account"></span> <button type="button" class="link" data-goto="login" data-i18n="login_btn"></button></p>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="app hidden">
+  <aside class="side">
+    <div class="brand"><span class="mark">M</span><span class="brand-txt"><b>Money OS</b><i data-i18n="brand_sub"></i></span></div>
+    <nav class="nav" id="nav">
+      <button data-route="dashboard"><span class="ic" data-icon="grid"></span><span data-i18n="nav_dashboard"></span></button>
+      <button data-route="transactions"><span class="ic" data-icon="list"></span><span data-i18n="nav_transactions"></span></button>
+      <button data-route="accounts"><span class="ic" data-icon="wallet"></span><span data-i18n="nav_accounts"></span></button>
+      <button data-route="categories"><span class="ic" data-icon="tag"></span><span data-i18n="nav_categories"></span></button>
+      <button data-route="reports"><span class="ic" data-icon="chart"></span><span data-i18n="nav_reports"></span></button>
+      <button data-route="settings"><span class="ic" data-icon="cog"></span><span data-i18n="nav_settings"></span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="user-chip"><span class="avatar" id="avatar">M</span><span class="uc-txt"><b id="userName"></b><i id="userEmail"></i></span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <h1 id="viewTitle"></h1>
+        <p id="viewSub" class="muted"></p>
+      </div>
+      <div class="tb-right">
+        <button class="icon-btn" id="langBtn" title="Language"><span data-icon="globe"></span></button>
+        <button class="btn btn-gold" id="addBtn"><span data-icon="plus"></span><span data-i18n="add_tx"></span></button>
+      </div>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-route="dashboard"><span class="ic" data-icon="grid"></span><i data-i18n="nav_dashboard"></i></button>
+    <button data-route="transactions"><span class="ic" data-icon="list"></span><i data-i18n="nav_transactions"></i></button>
+    <button class="tab-add" id="tabAdd"><span data-icon="plus"></span></button>
+    <button data-route="reports"><span class="ic" data-icon="chart"></span><i data-i18n="nav_reports"></i></button>
+    <button data-route="settings"><span class="ic" data-icon="cog"></span><i data-i18n="nav_settings"></i></button>
+  </nav>
+</div>
+
+<div id="sheet" class="sheet hidden"><div class="sheet-back" data-close="1"></div><div class="sheet-card" id="sheetCard"></div></div>
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

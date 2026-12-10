@@ -1,0 +1,805 @@
+'use strict';
+/* Money OS - phase 1 client */
+
+const I18N = {
+  ar: {
+    brand_sub: 'نظامك المالي الشخصي',
+    auth_headline: 'كل فلوسك في مكان واحد، واضحة من أول نظرة.',
+    auth_sub: 'حسابات ومحافظ، دخل ومصروف، تحويلات بين حساباتك، وتقارير تقول لك فلوسك رايحة فين.',
+    point1: 'دفتر قيد مزدوج: كل قرش محسوب مرتين، والأرصدة ما بتغلطش.',
+    point2: 'عربي وإنجليزي، ويشتغل على الموبايل.',
+    point3: 'بياناتك في قاعدة بيانات دائمة، ومش بتتشارك مع حد.',
+    login_title: 'تسجيل الدخول',
+    login_sub: 'ادخل بإيميلك وكلمة السر.',
+    signup_title: 'افتح حسابك',
+    signup_sub: 'دقيقة واحدة وتكون جاهز.',
+    email: 'الإيميل', password: 'كلمة السر', name: 'الاسم',
+    login_btn: 'دخول', signup_btn: 'إنشاء الحساب',
+    no_account: 'معندكش حساب؟', have_account: 'عندك حساب؟', create_one: 'افتح واحد',
+    nav_dashboard: 'الداشبورد', nav_transactions: 'المعاملات', nav_accounts: 'الحسابات',
+    nav_categories: 'التصنيفات', nav_reports: 'التقارير', nav_settings: 'الإعدادات',
+    add_tx: 'إضافة معاملة',
+    total_balance: 'إجمالي الرصيد', this_month: 'هذا الشهر',
+    income: 'الدخل', expense: 'المصروف', net: 'الصافي',
+    recent: 'آخر المعاملات', view_all: 'عرض الكل', no_data: 'مفيش بيانات لسه',
+    six_months: 'آخر ٦ شهور',
+    type_income: 'دخل', type_expense: 'مصروف', type_transfer: 'تحويل', type_opening: 'رصيد افتتاحي',
+    search: 'بحث', all_types: 'كل الأنواع', all_accounts: 'كل الحسابات',
+    account: 'الحساب', category: 'التصنيف', amount: 'المبلغ', date: 'التاريخ',
+    description: 'الوصف', note: 'ملاحظة', save: 'حفظ', cancel: 'إلغاء', delete: 'حذف',
+    from_account: 'من حساب', to_account: 'إلى حساب',
+    add_account: 'إضافة حساب', account_name: 'اسم الحساب', opening_balance: 'الرصيد الافتتاحي',
+    add_category: 'إضافة تصنيف', category_name_ar: 'الاسم بالعربي', category_name_en: 'الاسم بالإنجليزي',
+    export_csv: 'تصدير CSV', monthly_report: 'التقرير الشهري', by_category: 'حسب التصنيف',
+    settings: 'الإعدادات', language: 'اللغة', currency: 'العملة', change_password: 'تغيير كلمة السر',
+    current_password: 'كلمة السر الحالية', new_password: 'كلمة السر الجديدة', logout: 'خروج',
+    saved: 'تم الحفظ', error: 'حصل خطأ', reversed: 'معكوس', reverse: 'عكس القيد',
+    reverse_hint: 'القيد المرحّل ما بيتمسحش ولا بيتعدل. التصحيح بعكس القيد ثم إضافة القيد الصح.',
+    confirm_reverse: 'نعكس القيد ده؟ الرصيد هيرجع زي ما كان.',
+    entry_detail: 'تفاصيل القيد', lines: 'أطراف القيد', no_accounts: 'أضف حساب الأول',
+    wallet: 'محفظة', cash: 'نقدي', bank: 'بنك', savings: 'توفير', other: 'أخرى',
+    month: 'الشهر', from: 'من', to: 'إلى', filters: 'فلترة',
+    income_this_month: 'دخل الشهر', expense_this_month: 'مصروف الشهر',
+    balance_short: 'الرصيد', empty_tx: 'ابدأ بإضافة أول دخل أو مصروف.',
+    empty_accounts: 'أضف حساب أو محفظة جديدة.', share: 'النسبة',
+    last_12: 'آخر ١٢ شهر', custom: 'مخصص', apply: 'تطبيق',
+    confirm_delete_cat: 'نحذف التصنيف ده؟ القيود القديمة هتفضل زي ما هي.',
+    password_changed: 'اتغيرت', need_login: 'سجل الدخول تاني', saved_ok: 'تم',
+    amount_hint: 'مثال: 1250.50', transfer_note: 'التحويل مش دخل ولا مصروف، بيحرك فلوس بين حساباتك.',
+    entries: 'قيود', of: 'من', page: 'صفحة', next: 'التالي', prev: 'السابق',
+  },
+  en: {
+    brand_sub: 'Your personal finance system',
+    auth_headline: 'All your money in one place, clear at a glance.',
+    auth_sub: 'Accounts and wallets, income and expenses, transfers between your accounts, and reports that show where your money goes.',
+    point1: 'Double-entry ledger: every riyal counted twice, balances never drift.',
+    point2: 'Arabic and English, works on mobile.',
+    point3: 'Your data lives in a permanent database, shared with no one.',
+    login_title: 'Sign in',
+    login_sub: 'Use your email and password.',
+    signup_title: 'Create your account',
+    signup_sub: 'One minute and you are in.',
+    email: 'Email', password: 'Password', name: 'Name',
+    login_btn: 'Sign in', signup_btn: 'Create account',
+    no_account: 'No account yet?', have_account: 'Already registered?', create_one: 'Create one',
+    nav_dashboard: 'Dashboard', nav_transactions: 'Transactions', nav_accounts: 'Accounts',
+    nav_categories: 'Categories', nav_reports: 'Reports', nav_settings: 'Settings',
+    add_tx: 'Add transaction',
+    total_balance: 'Total balance', this_month: 'This month',
+    income: 'Income', expense: 'Expense', net: 'Net',
+    recent: 'Recent activity', view_all: 'View all', no_data: 'Nothing here yet',
+    six_months: 'Last 6 months',
+    type_income: 'Income', type_expense: 'Expense', type_transfer: 'Transfer', type_opening: 'Opening',
+    search: 'Search', all_types: 'All types', all_accounts: 'All accounts',
+    account: 'Account', category: 'Category', amount: 'Amount', date: 'Date',
+    description: 'Description', note: 'Note', save: 'Save', cancel: 'Cancel', delete: 'Delete',
+    from_account: 'From account', to_account: 'To account',
+    add_account: 'Add account', account_name: 'Account name', opening_balance: 'Opening balance',
+    add_category: 'Add category', category_name_ar: 'Arabic name', category_name_en: 'English name',
+    export_csv: 'Export CSV', monthly_report: 'Monthly report', by_category: 'By category',
+    settings: 'Settings', language: 'Language', currency: 'Currency', change_password: 'Change password',
+    current_password: 'Current password', new_password: 'New password', logout: 'Sign out',
+    saved: 'Saved', error: 'Something went wrong', reversed: 'Reversed', reverse: 'Reverse entry',
+    reverse_hint: 'Posted entries are never edited or deleted. Correct by reversing the entry, then add the right one.',
+    confirm_reverse: 'Reverse this entry? The balance goes back to what it was.',
+    entry_detail: 'Entry details', lines: 'Ledger lines', no_accounts: 'Add an account first',
+    wallet: 'Wallet', cash: 'Cash', bank: 'Bank', savings: 'Savings', other: 'Other',
+    month: 'Month', from: 'From', to: 'To', filters: 'Filters',
+    income_this_month: 'Income this month', expense_this_month: 'Expense this month',
+    balance_short: 'Balance', empty_tx: 'Start by adding your first income or expense.',
+    empty_accounts: 'Add a new account or wallet.', share: 'Share',
+    last_12: 'Last 12 months', custom: 'Custom', apply: 'Apply',
+    confirm_delete_cat: 'Delete this category? Past entries keep their history.',
+    password_changed: 'Updated', need_login: 'Please sign in again', saved_ok: 'Done',
+    amount_hint: 'e.g. 1250.50', transfer_note: 'A transfer is neither income nor expense: it moves money between your accounts.',
+    entries: 'entries', of: 'of', page: 'Page', next: 'Next', prev: 'Prev',
+  },
+};
+
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+  wallet: '<path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 12h3"/>',
+  tag: '<path d="M20 12.5 12.5 20a2 2 0 0 1-2.8 0l-5.7-5.7a2 2 0 0 1-.6-1.4V5a2 2 0 0 1 2-2h7.9a2 2 0 0 1 1.4.6l5.3 5.3a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.2"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trash: '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/>',
+  edit: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  download: '<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>',
+  arrow_in: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  arrow_out: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+  check: '<path d="M4 12l5 5L20 6"/>',
+  dots: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
+  utensils: '<path d="M6 3v8a2 2 0 0 0 4 0V3M8 11v10M16 3c-1.5 1.5-2 3.5-2 5.5S15 12 16 12s2-1.5 2-3.5S17.5 4.5 16 3zM16 12v9"/>',
+  car: '<path d="M5 16h14M6 16l1.5-5h9L18 16M7 16v3M17 16v3"/><circle cx="8" cy="16" r="1"/>',
+  home: '<path d="M4 11l8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  heart: '<path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18"/>',
+  bag: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  gift: '<rect x="4" y="9" width="16" height="12" rx="1"/><path d="M4 13h16M12 9v12M12 9S9 3 6.5 5.5 12 9 12 9zM12 9s3-6 5.5-3.5S12 9 12 9z"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18"/>',
+};
+
+const S = {
+  user: null, lang: 'ar', currency: 'SAR', route: 'dashboard',
+  accounts: [], categories: [], summary: null, entries: [], entryTotal: 0,
+  filters: { type: '', account_id: '', q: '', from: '', to: '', limit: 30, offset: 0 },
+  reportRange: { months: 12 },
+};
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+const t = (k) => (I18N[S.lang] && I18N[S.lang][k]) || I18N.ar[k] || k;
+const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function fmt(minor, opts) {
+  const dec = S.currency === 'KWD' || S.currency === 'BHD' || S.currency === 'OMR' || S.currency === 'JOD' ? 3 : 2;
+  const n = Number(minor || 0) / Math.pow(10, dec);
+  const s = n.toLocaleString(S.lang === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  if (opts && opts.bare) return s;
+  return s + ' ' + S.currency;
+}
+
+function icon(name) {
+  const body = ICONS[name] || ICONS.dots;
+  return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>';
+}
+
+function hydrateIcons(root) {
+  $$('[data-icon]', root || document).forEach((n) => { n.innerHTML = icon(n.dataset.icon); });
+}
+
+async function api(path, opts) {
+  const o = Object.assign({ headers: {} }, opts || {});
+  o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
+  if (o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+  const res = await fetch(path, o);
+  let data = null;
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json')) data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const code = (data && data.error) || 'http_' + res.status;
+    const err = new Error(code);
+    err.code = code;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+let toastTimer = null;
+function toast(msg, kind) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (kind === 'err' ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 2600);
+}
+
+function applyLang(lang) {
+  S.lang = lang === 'en' ? 'en' : 'ar';
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  try { localStorage.setItem('fin_lang', S.lang); } catch (e) {}
+  $$('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  $$('.lang-switch button').forEach((b) => b.classList.toggle('on', b.dataset.lang === S.lang));
+  if (S.user) {
+    $('#userName').textContent = S.user.name;
+    $('#userEmail').textContent = S.user.email;
+    $('#avatar').textContent = (S.user.name || 'M').trim().charAt(0).toUpperCase();
+  }
+}
+
+function monthKey(d) {
+  const x = d || new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0');
+}
+
+function monthLabel(key) {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m - 1, 1);
+  return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+}
+
+function dateLabel(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function newKey() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'k' + Date.now() + Math.random().toString(16).slice(2);
+}
+
+/* ---------------- auth ---------------- */
+function authMsg(id, msg) {
+  const el = $('#' + id);
+  if (el) el.textContent = msg || '';
+}
+
+function bindAuth() {
+  $$('#authLang button').forEach((b) => b.addEventListener('click', () => {
+    applyLang(b.dataset.lang);
+    const form = $('#loginForm');
+    if (form) form.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  }));
+  $$('[data-goto]').forEach((b) => b.addEventListener('click', () => {
+    const go = b.dataset.goto;
+    $('#loginForm').classList.toggle('hidden', go !== 'login');
+    $('#signupForm').classList.toggle('hidden', go !== 'signup');
+    authMsg('loginMsg', ''); authMsg('signupMsg', '');
+  }));
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    authMsg('loginMsg', '');
+    try {
+      const out = await api('/api/auth/login', { method: 'POST', body: { email: f.email.value, password: f.password.value } });
+      S.user = out.user;
+      enterApp();
+    } catch (err) {
+      authMsg('loginMsg', err.code === 'invalid_credentials' ? (S.lang === 'ar' ? 'الإيميل أو كلمة السر غلط' : 'Wrong email or password') : t('error'));
+    } finally { btn.disabled = false; }
+  });
+  $('#signupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    authMsg('signupMsg', '');
+    try {
+      const out = await api('/api/auth/signup', { method: 'POST', body: { name: f.name.value, email: f.email.value, password: f.password.value, lang: S.lang } });
+      S.user = out.user;
+      enterApp();
+    } catch (err) {
+      const map = {
+        email_taken: S.lang === 'ar' ? 'الإيميل ده متسجل قبل كده' : 'This email is already registered',
+        password_short: S.lang === 'ar' ? 'كلمة السر ٨ حروف على الأقل' : 'Password needs 8+ characters',
+        email_invalid: S.lang === 'ar' ? 'الإيميل مش صحيح' : 'Email looks invalid',
+        name_required: S.lang === 'ar' ? 'اكتب اسمك' : 'Enter your name',
+      };
+      authMsg('signupMsg', map[err.code] || t('error'));
+    } finally { btn.disabled = false; }
+  });
+}
+
+/* ---------------- boot / routing ---------------- */
+async function boot() {
+  let lang = 'ar';
+  try { lang = localStorage.getItem('fin_lang') || 'ar'; } catch (e) {}
+  applyLang(lang);
+  bindAuth();
+  hydrateIcons(document);
+  try {
+    const out = await api('/api/me');
+    S.user = out.user;
+    enterApp();
+  } catch (e) {
+    $('#boot').classList.add('hidden');
+    $('#auth').classList.remove('hidden');
+  }
+}
+
+async function enterApp() {
+  applyLang(S.user.lang || S.lang);
+  $('#auth').classList.add('hidden');
+  $('#boot').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  hydrateIcons(document);
+  await loadAll();
+  navigate(location.hash.replace('#/', '') || 'dashboard');
+}
+
+async function loadAll() {
+  const [acc, cat] = await Promise.all([api('/api/accounts'), api('/api/categories')]);
+  S.accounts = acc.accounts || [];
+  S.categories = cat.categories || [];
+}
+
+const TITLES = {
+  dashboard: ['nav_dashboard', 'this_month'],
+  transactions: ['nav_transactions', ''],
+  accounts: ['nav_accounts', ''],
+  categories: ['nav_categories', ''],
+  reports: ['nav_reports', ''],
+  settings: ['nav_settings', ''],
+};
+
+async function navigate(route) {
+  if (!TITLES[route]) route = 'dashboard';
+  S.route = route;
+  try { history.replaceState(null, '', '#/' + route); } catch (e) {}
+  $$('#nav button, #tabbar button[data-route]').forEach((b) => b.classList.toggle('on', b.dataset.route === route));
+  const [titleKey, subKey] = TITLES[route];
+  $('#viewTitle').textContent = t(titleKey);
+  $('#viewSub').textContent = subKey ? monthLabel(monthKey()) : '';
+  $('#addBtn').classList.toggle('hidden', route === 'settings');
+  const view = $('#view');
+  view.innerHTML = '<div class="loading">' + (S.lang === 'ar' ? 'لحظة…' : 'Loading…') + '</div>';
+  try {
+    if (route === 'dashboard') await renderDashboard(view);
+    if (route === 'transactions') await renderTransactions(view);
+    if (route === 'accounts') await renderAccounts(view);
+    if (route === 'categories') await renderCategories(view);
+    if (route === 'reports') await renderReports(view);
+    if (route === 'settings') await renderSettings(view);
+  } catch (err) {
+    view.innerHTML = '<div class="card card-pad">' + esc(t('error')) + '</div>';
+  }
+}
+
+function catName(c) {
+  if (!c) return t('category');
+  return S.lang === 'ar' ? (c.name_ar || c.name_en) : (c.name_en || c.name_ar);
+}
+
+function typeIcon(type) {
+  return type === 'income' ? 'arrow_in' : type === 'expense' ? 'arrow_out' : type === 'transfer' ? 'swap' : 'wallet';
+}
+
+function entryRow(e) {
+  const neg = typeof e.signed === 'number' ? e.signed < 0 : e.type === 'expense';
+  const sign = e.type === 'transfer' ? '' : (neg ? '−' : '+');
+  const cls = e.type === 'transfer' ? 'mut' : (neg ? 'neg' : 'pos');
+  const dot = e.category && e.category.color ? e.category.color : (e.type === 'income' ? 'var(--pos)' : e.type === 'expense' ? 'var(--neg)' : 'var(--mut)');
+  const title = e.description || (e.type === 'transfer' ? t('type_transfer') : catName(e.category));
+  const sub = [catName(e.category), e.type === 'transfer' ? (e.account + ' → ' + e.counter_account) : e.account].filter(Boolean).join(' · ');
+  return '<button class="row" data-entry="' + e.id + '">' +
+    '<span class="row-dot" style="background:' + dot + '"></span>' +
+    '<span class="row-main"><b>' + esc(title) + '</b><i>' + esc(sub) + '</i></span>' +
+    '<span class="row-amt ' + cls + ' num">' + sign + fmt(e.total) + (e.is_reversal ? ' <i class="rev-tag">↺</i>' : '') + '</span>' +
+    '</button>';
+}
+
+/* ---------------- dashboard ---------------- */
+async function renderDashboard(view) {
+  const mk = monthKey();
+  const [sum, list, monthly] = await Promise.all([
+    api('/api/summary?month=' + mk),
+    api('/api/entries?limit=6'),
+    api('/api/reports/monthly?months=6'),
+  ]);
+  S.summary = sum;
+  const months = monthly.months || [];
+  const max = Math.max(1, ...months.map((m) => Math.max(m.income, m.expense)));
+  const bars = months.map((m) => {
+    const hi = Math.round((m.income / max) * 100);
+    const he = Math.round((m.expense / max) * 100);
+    const lbl = monthLabel(m.month).split(' ')[0];
+    return '<div class="bar-col"><div class="bars"><span class="bar in" style="height:' + hi + '%"></span><span class="bar ex" style="height:' + he + '%"></span></div><i>' + esc(lbl) + '</i></div>';
+  }).join('');
+  const recent = (list.entries || []).map(entryRow).join('') || '<div class="empty">' + esc(t('no_data')) + '</div>';
+
+  view.innerHTML =
+    '<div class="grid hero-grid">' +
+      '<div class="card balance-card">' +
+        '<div class="bc-top"><span>' + esc(t('total_balance')) + '</span><span class="pill">' + esc(monthLabel(mk)) + '</span></div>' +
+        '<div class="bc-value num">' + fmt(sum.total_balance) + '</div>' +
+        '<div class="bc-foot"><span>' + esc(t('net')) + ': <b class="' + (sum.net >= 0 ? 'pos' : 'neg') + '">' + fmt(sum.net) + '</b></span>' +
+        '<span>' + sum.entry_count + ' ' + esc(t('entries')) + '</span></div>' +
+      '</div>' +
+      '<div class="stat-col">' +
+        '<div class="card stat"><span class="stat-ic in">' + icon('arrow_in') + '</span><div><i>' + esc(t('income_this_month')) + '</i><b class="num pos">' + fmt(sum.income) + '</b></div></div>' +
+        '<div class="card stat"><span class="stat-ic ex">' + icon('arrow_out') + '</span><div><i>' + esc(t('expense_this_month')) + '</i><b class="num neg">' + fmt(sum.expense) + '</b></div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="grid two">' +
+      '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('recent')) + '</h3><button class="link" id="goAll">' + esc(t('view_all')) + '</button></div><div class="rows">' + recent + '</div></div>' +
+      '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('six_months')) + '</h3></div><div class="chart">' + bars + '</div>' +
+      '<div class="legend"><span><i class="lg in"></i>' + esc(t('income')) + '</span><span><i class="lg ex"></i>' + esc(t('expense')) + '</span></div></div>' +
+    '</div>';
+  const goAll = $('#goAll');
+  if (goAll) goAll.addEventListener('click', () => navigate('transactions'));
+  view.querySelectorAll('[data-entry]').forEach((b) => b.addEventListener('click', () => openEntry(b.dataset.entry)));
+}
+
+/* ---------------- transactions ---------------- */
+async function renderTransactions(view) {
+  const f = S.filters;
+  const params = new URLSearchParams();
+  if (f.type) params.set('type', f.type);
+  if (f.account_id) params.set('account_id', f.account_id);
+  if (f.q) params.set('q', f.q);
+  if (f.from) params.set('from', f.from);
+  if (f.to) params.set('to', f.to);
+  params.set('limit', String(f.limit));
+  params.set('offset', String(f.offset));
+  const out = await api('/api/entries?' + params.toString());
+  S.entries = out.entries || [];
+  S.entryTotal = out.total || 0;
+
+  const accOpts = ['<option value="">' + esc(t('all_accounts')) + '</option>'].concat(
+    S.accounts.map((a) => '<option value="' + a.id + '"' + (f.account_id === a.id ? ' selected' : '') + '>' + esc(a.name) + '</option>')
+  ).join('');
+  const typeOpts = [['', t('all_types')], ['income', t('type_income')], ['expense', t('type_expense')], ['transfer', t('type_transfer')]]
+    .map(([v, l]) => '<option value="' + v + '"' + (f.type === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('');
+
+  const rows = S.entries.map(entryRow).join('');
+  const pages = Math.max(1, Math.ceil(S.entryTotal / f.limit));
+  const page = Math.floor(f.offset / f.limit) + 1;
+
+  view.innerHTML =
+    '<div class="card filters">' +
+      '<div class="fi"><input id="fq" type="search" placeholder="' + esc(t('search')) + '" value="' + esc(f.q) + '"></div>' +
+      '<select id="ftype">' + typeOpts + '</select>' +
+      '<select id="facc">' + accOpts + '</select>' +
+      '<input id="ffrom" type="date" value="' + esc(f.from) + '">' +
+      '<input id="fto" type="date" value="' + esc(f.to) + '">' +
+      '<button class="btn btn-ghost btn-sm" id="fclear">' + esc(t('cancel')) + '</button>' +
+      '<button class="btn btn-ghost btn-sm" id="fexport">' + icon('download') + '<span>' + esc(t('export_csv')) + '</span></button>' +
+    '</div>' +
+    '<div class="card card-pad list-card">' +
+      (rows ? '<div class="rows">' + rows + '</div>' :
+        '<div class="empty">' + esc(t('empty_tx')) + '</div>') +
+      (S.entryTotal > f.limit ? '<div class="pager"><button class="btn btn-ghost btn-sm" id="prev"' + (page <= 1 ? ' disabled' : '') + '>' + esc(t('prev')) + '</button>' +
+        '<span class="muted">' + page + ' ' + esc(t('of')) + ' ' + pages + '</span>' +
+        '<button class="btn btn-ghost btn-sm" id="next"' + (page >= pages ? ' disabled' : '') + '>' + esc(t('next')) + '</button></div>' : '') +
+    '</div>';
+
+  const apply = () => { f.offset = 0; navigate('transactions'); };
+  $('#ftype').addEventListener('change', (e) => { f.type = e.target.value; apply(); });
+  $('#facc').addEventListener('change', (e) => { f.account_id = e.target.value; apply(); });
+  $('#ffrom').addEventListener('change', (e) => { f.from = e.target.value; apply(); });
+  $('#fto').addEventListener('change', (e) => { f.to = e.target.value; apply(); });
+  let deb = null;
+  $('#fq').addEventListener('input', (e) => {
+    clearTimeout(deb);
+    const v = e.target.value;
+    deb = setTimeout(() => { f.q = v; apply(); }, 350);
+  });
+  $('#fclear').addEventListener('click', () => { S.filters = { type: '', account_id: '', q: '', from: '', to: '', limit: 30, offset: 0 }; navigate('transactions'); });
+  $('#fexport').addEventListener('click', () => {
+    const p = new URLSearchParams();
+    if (f.from) p.set('from', f.from);
+    if (f.to) p.set('to', f.to);
+    window.location.href = '/api/export.csv?' + p.toString();
+  });
+  if ($('#prev')) $('#prev').addEventListener('click', () => { f.offset = Math.max(0, f.offset - f.limit); navigate('transactions'); });
+  if ($('#next')) $('#next').addEventListener('click', () => { f.offset += f.limit; navigate('transactions'); });
+  view.querySelectorAll('[data-entry]').forEach((b) => b.addEventListener('click', () => openEntry(b.dataset.entry)));
+}
+
+/* ---------------- sheet ---------------- */
+function openSheet(html) {
+  $('#sheetCard').innerHTML = html;
+  $('#sheet').classList.remove('hidden');
+  hydrateIcons($('#sheetCard'));
+}
+function closeSheet() {
+  $('#sheet').classList.add('hidden');
+  $('#sheetCard').innerHTML = '';
+}
+
+/* ---------------- accounts ---------------- */
+async function renderAccounts(view) {
+  const accs = S.accounts;
+  const cards = accs.map((a) => {
+    const label = t(a.type === 'cash' ? 'cash' : a.type === 'bank' ? 'bank' : a.type === 'savings' ? 'savings' : a.type === 'wallet' ? 'wallet' : 'other');
+    return '<div class="card acct">' +
+      '<div class="acct-top"><span class="acct-badge">' + icon('wallet') + '</span><span class="pill sm">' + esc(label) + '</span></div>' +
+      '<b class="acct-name">' + esc(a.name) + '</b>' +
+      '<div class="acct-bal num">' + fmt(a.balance) + '</div>' +
+      '<div class="acct-actions"><button class="btn btn-ghost btn-sm" data-edit-acc="' + a.id + '">' + esc(t('edit') || 'Edit') + '</button>' +
+      '<button class="btn btn-danger btn-sm" data-arch-acc="' + a.id + '">' + esc(t('delete')) + '</button></div>' +
+      '</div>';
+  }).join('');
+  view.innerHTML = '<div class="grid acc-grid">' + (cards || '<div class="empty">' + esc(t('empty_accounts')) + '</div>') +
+    '<button class="card add-card" id="addAcc">' + icon('plus') + '<span>' + esc(t('add_account')) + '</span></button></div>';
+
+  $('#addAcc').addEventListener('click', () => accountForm());
+  view.querySelectorAll('[data-edit-acc]').forEach((b) => b.addEventListener('click', () => {
+    const a = S.accounts.find((x) => x.id === b.dataset.editAcc);
+    accountForm(a);
+  }));
+  view.querySelectorAll('[data-arch-acc]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(S.lang === 'ar' ? 'نحذف/نأرشف الحساب ده؟' : 'Archive this account?')) return;
+    try { await api('/api/accounts/' + b.dataset.archAcc, { method: 'DELETE' }); await loadAll(); navigate('accounts'); }
+    catch (err) { toast(err.code === 'account_not_empty' ? (S.lang === 'ar' ? 'الحساب فيه رصيد، حوّل الرصيد الأول' : 'Account has a balance; transfer it out first') : t('error'), 'err'); }
+  }));
+}
+
+function accountForm(a) {
+  const editing = !!a;
+  openSheet('<form class="sheet-form" id="accForm">' +
+    '<div class="sheet-head"><h3>' + esc(editing ? (t('edit') || 'Edit') : t('add_account')) + '</h3><button type="button" class="icon-btn" data-x>' + icon('close') + '</button></div>' +
+    '<label><span>' + esc(t('account_name')) + '</span><input name="name" required maxlength="60" value="' + esc(a ? a.name : '') + '"></label>' +
+    '<label><span>' + esc(t('other')) + '</span><select name="type">' +
+      ['cash', 'bank', 'wallet', 'savings', 'other'].map((k) => '<option value="' + k + '"' + (a && a.type === k ? ' selected' : '') + '>' + esc(t(k)) + '</option>').join('') +
+    '</select></label>' +
+    (editing ? '' : '<label><span>' + esc(t('opening_balance')) + '</span><input name="opening" inputmode="decimal" placeholder="' + esc(t('amount_hint')) + '"></label>') +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-x>' + esc(t('cancel')) + '</button><button class="btn btn-gold" type="submit">' + esc(t('save')) + '</button></div>' +
+    '</form>');
+  $$('[data-x]').forEach((b) => b.addEventListener('click', closeSheet));
+  $('#accForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const payload = { name: f.name.value, type: f.type.value };
+      if (!editing) payload.opening = f.opening.value || '0';
+      const key = newKey();
+      await api(editing ? '/api/accounts/' + a.id : '/api/accounts', {
+        method: editing ? 'PATCH' : 'POST', body: payload, headers: { 'Idempotency-Key': key },
+      });
+      closeSheet(); await loadAll(); navigate(S.route); toast(t('saved'));
+    } catch (err) { toast(t('error'), 'err'); btn.disabled = false; }
+  });
+}
+
+/* ---------------- categories ---------------- */
+async function renderCategories(view) {
+  const groups = [['expense', t('expense')], ['income', t('income')]];
+  view.innerHTML = '<div class="grid two">' + groups.map(([kind, label]) => {
+    const items = S.categories.filter((c) => c.kind === kind).map((c) =>
+      '<div class="cat-row"><span class="row-dot" style="background:' + esc(c.color || '#8C8F98') + '"></span>' +
+      '<span class="cat-name">' + esc(catName(c)) + '</span>' +
+      '<button class="icon-btn sm" data-edit-cat="' + c.id + '">' + icon('edit') + '</button>' +
+      '<button class="icon-btn sm danger" data-del-cat="' + c.id + '">' + icon('trash') + '</button></div>').join('');
+    return '<div class="card card-pad"><div class="card-head"><h3>' + esc(label) + '</h3>' +
+      '<button class="btn btn-ghost btn-sm" data-add-cat="' + kind + '">' + icon('plus') + '<span>' + esc(t('add_category')) + '</span></button></div>' +
+      '<div class="cat-list">' + (items || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div></div>';
+  }).join('') + '</div>';
+
+  view.querySelectorAll('[data-add-cat]').forEach((b) => b.addEventListener('click', () => categoryForm(null, b.dataset.addCat)));
+  view.querySelectorAll('[data-edit-cat]').forEach((b) => b.addEventListener('click', () => {
+    const c = S.categories.find((x) => x.id === b.dataset.editCat);
+    categoryForm(c, c.kind);
+  }));
+  view.querySelectorAll('[data-del-cat]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(t('confirm_delete_cat'))) return;
+    try { await api('/api/categories/' + b.dataset.delCat, { method: 'DELETE' }); await loadAll(); navigate('categories'); }
+    catch (e) { toast(t('error'), 'err'); }
+  }));
+}
+
+function categoryForm(c, kind) {
+  openSheet('<form class="sheet-form" id="catForm">' +
+    '<div class="sheet-head"><h3>' + esc(c ? (t('edit') || 'Edit') : t('add_category')) + ' — ' + esc(kind === 'income' ? t('income') : t('expense')) + '</h3>' +
+    '<button type="button" class="icon-btn" data-x>' + icon('close') + '</button></div>' +
+    '<label><span>' + esc(t('category_name_ar')) + '</span><input name="name_ar" required maxlength="40" value="' + esc(c ? c.name_ar : '') + '"></label>' +
+    '<label><span>' + esc(t('category_name_en')) + '</span><input name="name_en" required maxlength="40" dir="ltr" value="' + esc(c ? c.name_en : '') + '"></label>' +
+    '<label><span>' + esc(t('other')) + '</span><input name="color" type="color" value="' + esc(c && c.color ? c.color : '#C9A24B') + '"></label>' +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-x>' + esc(t('cancel')) + '</button>' +
+    '<button class="btn btn-gold" type="submit">' + esc(t('save')) + '</button></div></form>');
+  $$('[data-x]').forEach((b) => b.addEventListener('click', closeSheet));
+  $('#catForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      if (c) await api('/api/categories/' + c.id, { method: 'PATCH', body: { name_ar: f.name_ar.value, name_en: f.name_en.value, color: f.color.value } });
+      else await api('/api/categories', { method: 'POST', body: { name_ar: f.name_ar.value, name_en: f.name_en.value, kind, color: f.color.value } });
+      closeSheet(); await loadAll(); navigate('categories'); toast(t('saved'));
+    } catch (err) { toast(t('error'), 'err'); }
+  });
+}
+
+/* ---------------- reports ---------------- */
+async function renderReports(view) {
+  const months = S.reportRange.months;
+  const now = new Date();
+  const from = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
+  const fromIso = from.toISOString().slice(0, 10);
+  const toIso = now.toISOString().slice(0, 10);
+  const [monthly, cats] = await Promise.all([
+    api('/api/reports/monthly?months=' + months),
+    api('/api/reports/categories?kind=expense&from=' + fromIso + '&to=' + toIso),
+  ]);
+  const rows = (monthly.months || []).slice().reverse().map((m) =>
+    '<tr><td>' + esc(monthLabel(m.month)) + '</td><td class="num pos">' + fmt(m.income) + '</td><td class="num neg">' + fmt(m.expense) + '</td>' +
+    '<td class="num ' + (m.net >= 0 ? 'pos' : 'neg') + '">' + fmt(m.net) + '</td><td class="num muted">' + m.count + '</td></tr>').join('');
+  const maxCat = Math.max(1, ...cats.categories.map((c) => c.total));
+  const catRows = cats.categories.map((c) =>
+    '<div class="cat-bar"><div class="cb-top"><span>' + esc(S.lang === 'ar' ? c.name_ar : c.name_en) + '</span><b class="num">' + fmt(c.total) + '</b></div>' +
+    '<div class="cb-track"><span style="width:' + Math.round((c.total / maxCat) * 100) + '%;background:' + esc(c.color) + '"></span></div>' +
+    '<i class="muted">' + c.share + '% · ' + c.count + '</i></div>').join('');
+
+  view.innerHTML =
+    '<div class="card filters"><div class="seg" id="rangeSeg">' +
+      [3, 6, 12].map((n) => '<button data-m="' + n + '"' + (n === months ? ' class="on"' : '') + '>' + n + ' ' + (S.lang === 'ar' ? 'شهور' : 'months') + '</button>').join('') +
+      '</div><button class="btn btn-ghost btn-sm" id="rexport">' + icon('download') + '<span>' + esc(t('export_csv')) + '</span></button></div>' +
+    '<div class="grid two">' +
+      '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('monthly_report')) + '</h3></div>' +
+        '<div class="table-wrap"><table class="tbl"><thead><tr><th>' + esc(t('month')) + '</th><th>' + esc(t('income')) + '</th><th>' + esc(t('expense')) + '</th><th>' + esc(t('net')) + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+      '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('by_category')) + '</h3><span class="pill sm">' + esc(monthLabel(monthKey())) + '</span></div>' +
+        '<div class="cat-bars">' + (catRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div>' +
+        '<div class="cat-total"><span>' + esc(t('expense')) + '</span><b class="num">' + fmt(cats.total) + '</b></div></div>' +
+    '</div>';
+
+  $$('#rangeSeg button').forEach((b) => b.addEventListener('click', () => { S.reportRange.months = Number(b.dataset.m); navigate('reports'); }));
+  $('#rexport').addEventListener('click', () => { window.location.href = '/api/export.csv?from=' + fromIso + '&to=' + toIso; });
+}
+
+/* ---------------- settings ---------------- */
+async function renderSettings(view) {
+  const u = S.user;
+  view.innerHTML =
+    '<div class="grid two">' +
+      '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('settings')) + '</h3></div>' +
+        '<form id="profileForm" class="sheet-form">' +
+          '<label><span>' + esc(t('name')) + '</span><input name="name" value="' + esc(u.name) + '" maxlength="80"></label>' +
+          '<label><span>' + esc(t('email')) + '</span><input value="' + esc(u.email) + '" dir="ltr" disabled></label>' +
+          '<label><span>' + esc(t('currency')) + '</span><select name="currency">' +
+            ['SAR', 'AED', 'EGP', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'USD', 'EUR', 'GBP'].map((c) => '<option' + (u.currency === c ? ' selected' : '') + '>' + c + '</option>').join('') +
+          '</select></label>' +
+          '<button class="btn btn-gold" type="submit">' + esc(t('save')) + '</button>' +
+        '</form>' +
+      '</div>' +
+      '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('change_password')) + '</h3></div>' +
+        '<form id="passForm" class="sheet-form">' +
+          '<label><span>' + esc(t('current_password')) + '</span><input name="current" type="password" required dir="ltr"></label>' +
+          '<label><span>' + esc(t('new_password')) + '</span><input name="next" type="password" required minlength="8" dir="ltr"></label>' +
+          '<button class="btn btn-gold" type="submit">' + esc(t('change_password')) + '</button>' +
+        '</form>' +
+        '<hr class="hr"><button class="btn btn-danger" id="logoutBtn">' + esc(t('logout')) + '</button>' +
+      '</div>' +
+    '</div>';
+  $('#profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const out = await api('/api/me', { method: 'PATCH', body: { name: f.name.value, currency: f.currency.value } });
+      S.user = out.user;
+      applyLang(S.user.lang);
+      toast(t('saved'));
+    } catch (err) { toast(t('error'), 'err'); }
+  });
+  $('#passForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await api('/api/me/password', { method: 'POST', body: { current: f.current.value, next: f.next.value } });
+      toast(t('password_changed'));
+      f.reset();
+    } catch (err) { toast(err.code === 'password_short' ? (S.lang === 'ar' ? 'كلمة السر ٨ حروف على الأقل' : 'Password needs 8+ characters') : (S.lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Current password is wrong'), 'err'); }
+  });
+  $('#logoutBtn').addEventListener('click', async () => {
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    S.user = null;
+    $('#app').classList.add('hidden');
+    $('#auth').classList.remove('hidden');
+  });
+}
+
+/* ---------------- entry form ---------------- */
+function openEntryForm(type, prefill) {
+  if (!S.accounts.length) { toast(t('no_accounts'), 'err'); return; }
+  const state = { type: type || 'expense', key: newKey() };
+  const accOptions = (sel) => S.accounts.map((a) =>
+    '<option value="' + a.id + '"' + (sel === a.id ? ' selected' : '') + '>' + esc(a.name) + ' — ' + fmt(a.balance) + '</option>').join('');
+  const render = () => {
+    const cats = S.categories.filter((c) => c.kind === state.type);
+    const chips = cats.map((c) => '<button type="button" class="chip" data-cat="' + c.id + '">' + esc(catName(c)) + '</button>').join('');
+    const p = prefill || {};
+    openSheet('<form class="sheet-form" id="entryForm">' +
+      '<div class="sheet-head"><h3>' + esc(t('add_tx')) + '</h3><button type="button" class="icon-btn" data-x>' + icon('close') + '</button></div>' +
+      '<div class="seg" id="typeSeg">' +
+        ['expense', 'income', 'transfer'].map((k) => '<button type="button" data-type="' + k + '"' + (state.type === k ? ' class="on"' : '') + '>' + esc(t('type_' + k)) + '</button>').join('') +
+      '</div>' +
+      '<label class="amount-label"><span>' + esc(t('amount')) + '</span><input name="amount" inputmode="decimal" required autocomplete="off" placeholder="0.00" value="' + esc(p.amount || '') + '"></label>' +
+      (state.type === 'transfer'
+        ? '<label><span>' + esc(t('from_account')) + '</span><select name="from_account_id">' + accOptions(p.from_account_id || (S.accounts[0] && S.accounts[0].id)) + '</select></label>' +
+          '<label><span>' + esc(t('to_account')) + '</span><select name="to_account_id">' + accOptions(p.to_account_id || (S.accounts[1] && S.accounts[1].id)) + '</select></label>' +
+          '<p class="hint">' + esc(t('transfer_note')) + '</p>'
+        : '<label><span>' + esc(t('account')) + '</span><select name="account_id">' + accOptions(p.account_id || (S.accounts[0] && S.accounts[0].id)) + '</select></label>' +
+          '<div class="chips-label">' + esc(t('category')) + '</div><div class="chips" id="chips">' + chips + '</div>') +
+      '<label><span>' + esc(t('date')) + '</span><input name="entry_date" type="date" value="' + esc(p.entry_date || new Date().toISOString().slice(0, 10)) + '"></label>' +
+      '<label><span>' + esc(t('description')) + '</span><input name="description" maxlength="200" value="' + esc(p.description || '') + '"></label>' +
+      '<label><span>' + esc(t('note')) + '</span><input name="note" maxlength="400" value="' + esc(p.note || '') + '"></label>' +
+      '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-x>' + esc(t('cancel')) + '</button>' +
+      '<button class="btn btn-gold" type="submit">' + esc(t('save')) + '</button></div></form>');
+    $$('[data-x]').forEach((b) => b.addEventListener('click', closeSheet));
+    $$('#typeSeg button').forEach((b) => b.addEventListener('click', () => {
+      const amt = $('#entryForm input[name=amount]').value;
+      const desc = $('#entryForm input[name=description]').value;
+      prefill = { amount: amt, description: desc, entry_date: $('#entryForm input[name=entry_date]').value };
+      state.type = b.dataset.type;
+      render();
+    }));
+    $$('#chips .chip').forEach((b) => b.addEventListener('click', () => {
+      $$('#chips .chip').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on');
+    }));
+    $('#entryForm').addEventListener('submit', submit);
+  };
+
+  async function submit(e) {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true;
+    const payload = { type: state.type, amount: f.amount.value, entry_date: f.entry_date.value, description: f.description.value, note: f.note.value };
+    if (state.type === 'transfer') {
+      payload.from_account_id = f.from_account_id.value;
+      payload.to_account_id = f.to_account_id.value;
+    } else {
+      payload.account_id = f.account_id.value;
+      const sel = $('#chips .chip.on');
+      payload.category_id = sel ? sel.dataset.cat : null;
+    }
+    try {
+      await api('/api/entries', { method: 'POST', body: payload, headers: { 'Idempotency-Key': state.key } });
+      closeSheet();
+      await loadAll();
+      navigate(S.route);
+      toast(t('saved'));
+    } catch (err) {
+      const msg = {
+        amount_invalid: S.lang === 'ar' ? 'المبلغ مش صحيح' : 'Amount is not valid',
+        same_account: S.lang === 'ar' ? 'اختار حسابين مختلفين' : 'Pick two different accounts',
+        category_kind_mismatch: S.lang === 'ar' ? 'التصنيف مش مناسب للنوع' : 'Category does not match the type',
+        unbalanced: S.lang === 'ar' ? 'القيد مش متوازن' : 'Entry does not balance',
+      }[err.code] || t('error');
+      toast(msg, 'err');
+      btn.disabled = false;
+    }
+  }
+  render();
+}
+
+/* ---------------- entry detail ---------------- */
+async function openEntry(id) {
+  let e = S.entries.find((x) => x.id === id);
+  if (!e) {
+    const out = await api('/api/entries?limit=200');
+    e = (out.entries || []).find((x) => x.id === id);
+  }
+  if (!e) { toast(t('error'), 'err'); return; }
+  const lines = (e.lines || []).map((l) =>
+    '<div class="line"><span>' + esc(l.account_name) + '</span><b class="num">' + fmt(l.debit ? l.debit : l.credit) + '</b><i>' + (l.debit ? 'D' : 'C') + '</i></div>').join('');
+  openSheet('<div class="sheet-form">' +
+    '<div class="sheet-head"><h3>' + esc(t('entry_detail')) + '</h3><button type="button" class="icon-btn" data-x>' + icon('close') + '</button></div>' +
+    '<div class="detail-amt num ' + (e.type === 'expense' ? 'neg' : e.type === 'transfer' ? 'mut' : 'pos') + '">' + fmt(e.total) + '</div>' +
+    '<div class="detail-grid">' +
+      '<div><i>' + esc(t('date')) + '</i><b>' + esc(dateLabel(e.entry_date)) + '</b></div>' +
+      '<div><i>' + esc(t('category')) + '</i><b>' + esc(e.type === 'transfer' ? t('type_transfer') : catName(e.category)) + '</b></div>' +
+      '<div><i>' + esc(t('account')) + '</i><b>' + esc(e.account + (e.counter_account ? ' → ' + e.counter_account : '')) + '</b></div>' +
+      '<div><i>' + esc(t('type_income')) + '</i><b>' + esc(t('type_' + e.type)) + '</b></div>' +
+    '</div>' +
+    (e.description ? '<p class="detail-desc">' + esc(e.description) + '</p>' : '') +
+    (e.note ? '<p class="muted">' + esc(e.note) + '</p>' : '') +
+    '<div class="lines"><h4>' + esc(t('lines')) + '</h4>' + lines + '</div>' +
+    (e.reverses_id ? '<p class="pill warn">' + esc(t('reversed')) + '</p>' : '') +
+    (e.reversed_by_id || e.reverses_id ? '' :
+      '<p class="hint">' + esc(t('reverse_hint')) + '</p>' +
+      '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-x>' + esc(t('cancel')) + '</button>' +
+      '<button class="btn btn-danger" id="revBtn">' + esc(t('reverse')) + '</button></div>') +
+    '</div>');
+  $$('[data-x]').forEach((b) => b.addEventListener('click', closeSheet));
+  const rev = $('#revBtn');
+  if (rev) rev.addEventListener('click', async () => {
+    if (!confirm(t('confirm_reverse'))) return;
+    rev.disabled = true;
+    try {
+      await api('/api/entries/' + e.id + '/reverse', { method: 'POST', body: {}, headers: { 'Idempotency-Key': newKey() } });
+      closeSheet(); await loadAll(); navigate(S.route); toast(t('saved'));
+    } catch (err) { toast(err.code === 'already_reversed' ? (S.lang === 'ar' ? 'القيد معكوس قبل كده' : 'Already reversed') : t('error'), 'err'); rev.disabled = false; }
+  });
+}
+
+/* ---------------- init ---------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  $$('#nav button, #tabbar button[data-route]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.route)));
+  $('#addBtn').addEventListener('click', () => openEntryForm('expense'));
+  $('#tabAdd').addEventListener('click', () => openEntryForm('expense'));
+  $('#langBtn').addEventListener('click', async () => {
+    const next = S.lang === 'ar' ? 'en' : 'ar';
+    S.user.lang = next;
+    applyLang(next);
+    await api('/api/me', { method: 'PATCH', body: { lang: next } }).catch(() => {});
+    navigate(S.route);
+  });
+  $('#sheet').addEventListener('click', (e) => { if (e.target.dataset.close) closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  window.addEventListener('hashchange', () => navigate(location.hash.replace('#/', '') || 'dashboard'));
+  boot();
+});
