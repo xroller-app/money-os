@@ -296,3 +296,15 @@ html[dir="rtl"] select{background-position:18px 52%,23px 52%}
   background:rgba(201,162,75,.08);border:1px solid rgba(201,162,75,.22);color:var(--gold2)}
 .alert.hi{background:rgba(240,114,90,.08);border-color:rgba(240,114,90,.28);color:#FFB4A2}
 .alert svg{width:16px;height:16px}
+
+/* phase 3: reports */
+.filters-actions{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.nw-card .bc-value{margin:10px 0 14px}
+.nw-rows{display:grid;gap:8px;margin-top:6px}
+.nw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--mut);padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.02)}
+.nw-row b{color:var(--ink);font-size:14px}
+.nw-row b.pos{color:var(--pos)}
+.nw-row b.neg{color:var(--neg)}
+.nw-acc{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);display:grid;gap:6px}
+.plan-row.mini{padding:8px 10px;background:transparent;border:0;border-radius:8px}
+@media(max-width:760px){.filters-actions{margin-inline-start:0;width:100%}}

@@ -56,6 +56,11 @@ const I18N = {
     confirm_del: 'متأكد من الحذف؟', no_budgets: 'مفيش ميزانيات بعد', no_debts: 'مفيش ديون مسجلة', no_goals: 'مفيش أهداف بعد', no_subs: 'مفيش اشتراكات',
     active: 'نشط', paused: 'موقوف',
     entries: 'قيود', of: 'من', page: 'صفحة', next: 'التالي', prev: 'السابق',
+    net_worth: 'صافي الثروة', assets: 'الأصول', liabilities: 'الالتزامات', receivables: 'مستحق لي',
+    savings_rate: 'معدل الادخار', avg_income: 'متوسط الدخل', avg_expense: 'متوسط المصروف', cash_flow: 'التدفق النقدي',
+    export_backup: 'نسخة احتياطية', export_accounts: 'تصدير الحسابات', export_planning: 'تصدير التخطيط',
+    nw_hint: 'أرصدتك + اللي ليك − اللي عليك', no_flow: 'مفيش حركة كفاية لسه',
+    best_month: 'أحسن شهر', worst_month: 'أصعب شهر', cumulative: 'التراكمي',
   },
   en: {
     brand_sub: 'Your personal finance system',
@@ -111,6 +116,11 @@ const I18N = {
     confirm_del: 'Delete this?', no_budgets: 'No budgets yet', no_debts: 'No debts recorded', no_goals: 'No goals yet', no_subs: 'No subscriptions',
     active: 'Active', paused: 'Paused',
     entries: 'entries', of: 'of', page: 'Page', next: 'Next', prev: 'Prev',
+    net_worth: 'Net worth', assets: 'Assets', liabilities: 'Liabilities', receivables: 'Owed to you',
+    savings_rate: 'Savings rate', avg_income: 'Avg income', avg_expense: 'Avg expense', cash_flow: 'Cash flow',
+    export_backup: 'Full backup', export_accounts: 'Export accounts', export_planning: 'Export planning',
+    nw_hint: 'Your balances + what you are owed - what you owe', no_flow: 'Not enough activity yet',
+    best_month: 'Best month', worst_month: 'Toughest month', cumulative: 'Cumulative',
   },
 };
 
@@ -612,23 +622,71 @@ async function renderReports(view) {
   const from = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
   const fromIso = from.toISOString().slice(0, 10);
   const toIso = now.toISOString().slice(0, 10);
-  const [monthly, cats] = await Promise.all([
+  const [monthly, cats, nw, cf] = await Promise.all([
     api('/api/reports/monthly?months=' + months),
     api('/api/reports/categories?kind=expense&from=' + fromIso + '&to=' + toIso),
+    api('/api/reports/networth'),
+    api('/api/reports/cashflow?months=' + months),
   ]);
+
   const rows = (monthly.months || []).slice().reverse().map((m) =>
     '<tr><td class="nowrap">' + esc(monthLabel(m.month)) + '</td><td class="num pos">' + fmt(m.income) + '</td><td class="num neg">' + fmt(m.expense) + '</td>' +
     '<td class="num ' + (m.net >= 0 ? 'pos' : 'neg') + '">' + fmt(m.net) + '</td><td class="num muted">' + m.count + '</td></tr>').join('');
+
   const maxCat = Math.max(1, ...cats.categories.map((c) => c.total));
   const catRows = cats.categories.map((c) =>
     '<div class="cat-bar"><div class="cb-top"><span>' + esc(S.lang === 'ar' ? c.name_ar : c.name_en) + '</span><b class="num">' + fmt(c.total) + '</b></div>' +
     '<div class="cb-track"><span style="width:' + Math.round((c.total / maxCat) * 100) + '%;background:' + esc(c.color) + '"></span></div>' +
     '<i class="muted">' + c.share + '% · ' + c.count + '</i></div>').join('');
 
+  // cash flow bars
+  const flow = cf.months || [];
+  const maxFlow = Math.max(1, ...flow.map((m) => Math.max(m.income, m.expense)));
+  const flowBars = flow.map((m) => {
+    const hi = Math.round((m.income / maxFlow) * 100);
+    const he = Math.round((m.expense / maxFlow) * 100);
+    const lbl = monthLabel(m.month).split(' ')[0];
+    return '<div class="bar-col"><div class="bars"><span class="bar in" style="height:' + hi + '%"></span><span class="bar ex" style="height:' + he + '%"></span></div><i>' + esc(lbl) + '</i></div>';
+  }).join('');
+
+  // net worth
+  const accRows = (nw.accounts || []).slice(0, 6).map((a) =>
+    '<div class="plan-row mini"><div class="pr-top"><span>' + esc(a.name) + '</span><b class="num">' + fmt(a.balance) + '</b></div></div>').join('');
+
   view.innerHTML =
-    '<div class="card filters"><div class="seg" id="rangeSeg">' +
-      [3, 6, 12].map((n) => '<button data-m="' + n + '"' + (n === months ? ' class="on"' : '') + '>' + n + ' ' + (S.lang === 'ar' ? 'شهور' : 'months') + '</button>').join('') +
-      '</div><button class="btn btn-ghost btn-sm" id="rexport">' + icon('download') + '<span>' + esc(t('export_csv')) + '</span></button></div>' +
+    '<div class="card filters">' +
+      '<div class="seg" id="rangeSeg">' +
+        [3, 6, 12].map((n) => '<button data-m="' + n + '"' + (n === months ? ' class="on"' : '') + '>' + n + ' ' + (S.lang === 'ar' ? 'شهور' : 'months') + '</button>').join('') +
+      '</div>' +
+      '<div class="filters-actions">' +
+        '<button class="btn btn-ghost btn-sm" data-export="/api/export.csv?from=' + fromIso + '&to=' + toIso + '">' + icon('download') + '<span>' + esc(t('export_csv')) + '</span></button>' +
+        '<button class="btn btn-ghost btn-sm" data-export="/api/export/accounts.csv">' + icon('download') + '<span>' + esc(t('export_accounts')) + '</span></button>' +
+        '<button class="btn btn-ghost btn-sm" data-export="/api/export/planning.csv">' + icon('download') + '<span>' + esc(t('export_planning')) + '</span></button>' +
+        '<button class="btn btn-ghost btn-sm" data-export="/api/export/backup.json">' + icon('download') + '<span>' + esc(t('export_backup')) + '</span></button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="grid two">' +
+      '<div class="card card-pad nw-card">' +
+        '<div class="card-head"><h3>' + esc(t('net_worth')) + '</h3><span class="pill sm">' + esc(t('nw_hint')) + '</span></div>' +
+        '<div class="bc-value num">' + fmt(nw.net_worth) + '</div>' +
+        '<div class="nw-rows">' +
+          '<div class="nw-row"><span>' + esc(t('assets')) + '</span><b class="num pos">' + fmt(nw.total_assets) + '</b></div>' +
+          (nw.total_receivables ? '<div class="nw-row"><span>' + esc(t('receivables')) + '</span><b class="num pos">' + fmt(nw.total_receivables) + '</b></div>' : '') +
+          '<div class="nw-row"><span>' + esc(t('liabilities')) + '</span><b class="num neg">' + fmt(nw.total_liabilities) + '</b></div>' +
+        '</div>' +
+        (accRows ? '<div class="nw-acc">' + accRows + '</div>' : '') +
+      '</div>' +
+      '<div class="card card-pad">' +
+        '<div class="card-head"><h3>' + esc(t('cash_flow')) + '</h3><span class="pill sm">' + esc(t('savings_rate')) + ' ' + cf.savings_rate + '%</span></div>' +
+        '<div class="chart">' + (flowBars || '<div class="empty">' + esc(t('no_flow')) + '</div>') + '</div>' +
+        '<div class="legend"><span><i class="lg in"></i>' + esc(t('income')) + '</span><span><i class="lg ex"></i>' + esc(t('expense')) + '</span></div>' +
+        '<div class="nw-rows">' +
+          '<div class="nw-row"><span>' + esc(t('avg_income')) + '</span><b class="num pos">' + fmt(cf.avg_income) + '</b></div>' +
+          '<div class="nw-row"><span>' + esc(t('avg_expense')) + '</span><b class="num neg">' + fmt(cf.avg_expense) + '</b></div>' +
+          '<div class="nw-row"><span>' + esc(t('net')) + ' (' + months + ' ' + (S.lang === 'ar' ? 'شهور' : 'months') + ')</span><b class="num ' + (cf.total_net >= 0 ? 'pos' : 'neg') + '">' + fmt(cf.total_net) + '</b></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
     '<div class="grid two">' +
       '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('monthly_report')) + '</h3></div>' +
         '<div class="table-wrap"><table class="tbl"><thead><tr><th>' + esc(t('month')) + '</th><th>' + esc(t('income')) + '</th><th>' + esc(t('expense')) + '</th><th>' + esc(t('net')) + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
@@ -638,7 +696,7 @@ async function renderReports(view) {
     '</div>';
 
   $$('#rangeSeg button').forEach((b) => b.addEventListener('click', () => { S.reportRange.months = Number(b.dataset.m); navigate('reports'); }));
-  $('#rexport').addEventListener('click', () => { window.location.href = '/api/export.csv?from=' + fromIso + '&to=' + toIso; });
+  view.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', () => { window.location.href = b.dataset.export; }));
 }
 
 /* ---------------- settings ---------------- */

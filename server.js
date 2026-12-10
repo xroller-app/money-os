@@ -7,6 +7,7 @@ const C = require('./lib/core');
 const R1 = require('./lib/routes1');
 const R2 = require('./lib/routes2');
 const R3 = require('./lib/routes3');
+const R4 = require('./lib/routes4');
 
 const PORT = Number(process.env.PORT || 10000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -94,6 +95,11 @@ const ROUTES = [
   ['POST', /^\/api\/subs\/([^/]+)\/pay$/, R3.paySub, ['id']],
   ['DELETE', /^\/api\/subs\/([^/]+)$/, R3.deleteSub, ['id']],
   ['GET', /^\/api\/alerts$/, R3.alerts],
+  ['GET', /^\/api\/reports\/networth$/, R4.netWorth],
+  ['GET', /^\/api\/reports\/cashflow$/, R4.cashflow],
+  ['GET', /^\/api\/export\/accounts\.csv$/, R4.exportAccountsCsv],
+  ['GET', /^\/api\/export\/planning\.csv$/, R4.exportPlanningCsv],
+  ['GET', /^\/api\/export\/backup\.json$/, R4.exportJson],
 ];
 
 const server = http.createServer(async (req, res) => {
