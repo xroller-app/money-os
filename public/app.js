@@ -838,7 +838,7 @@ async function renderPlanning(view) {
   const [b, d, g, s] = await Promise.all([api('/api/budgets'), api('/api/debts'), api('/api/goals'), api('/api/subs')]);
   const budgetRows = (b.budgets || []).map((x) =>
     '<div class="plan-row"><div class="pr-top"><span>' + esc(catName(x)) + '</span>' +
-    '<b class="num ' + (x.pct >= 100 ? 'neg' : '') + '">' + fmt(x.spent) + ' / ' + fmt(x.amount) + '</b></div>' +
+    '<b class="num ' + (x.pct >= 100 ? 'neg' : '') + '" dir="ltr">' + fmt(x.spent, {bare:true}) + ' / ' + fmt(x.amount, {bare:true}) + '</b></div>' +
     progress(x.pct, x.pct >= 100 ? 'var(--neg)' : x.pct >= 80 ? '#E0A458' : 'var(--pos)') +
     '<div class="pr-foot"><i class="muted">' + x.pct + '%</i><button class="link danger" data-del-budget="' + x.id + '">' + esc(t('delete')) + '</button></div></div>').join('');
 
@@ -851,7 +851,7 @@ async function renderPlanning(view) {
     '</div></div>').join('');
 
   const goalRows = (g.goals || []).map((x) =>
-    '<div class="plan-row"><div class="pr-top"><span>' + esc(x.name) + '</span><b class="num">' + fmt(x.saved) + ' / ' + fmt(x.target) + '</b></div>' +
+    '<div class="plan-row"><div class="pr-top"><span>' + esc(x.name) + '</span><b class="num" dir="ltr">' + fmt(x.saved, {bare:true}) + ' / ' + fmt(x.target, {bare:true}) + '</b></div>' +
     progress(x.pct, 'var(--gold2)') +
     '<div class="pr-foot"><i class="muted">' + x.pct + '%' + (x.target_date ? ' · ' + esc(dateLabel(x.target_date)) : '') + '</i>' +
     '<button class="btn btn-ghost btn-sm" data-contrib="' + x.id + '">' + esc(t('contribute')) + '</button></div></div>').join('');
