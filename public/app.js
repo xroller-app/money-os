@@ -142,7 +142,7 @@ const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"
 function fmt(minor, opts) {
   const dec = S.currency === 'KWD' || S.currency === 'BHD' || S.currency === 'OMR' || S.currency === 'JOD' ? 3 : 2;
   const n = Number(minor || 0) / Math.pow(10, dec);
-  const s = n.toLocaleString(S.lang === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const s = n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   if (opts && opts.bare) return s;
   return s + ' ' + S.currency;
 }
@@ -205,12 +205,12 @@ function monthKey(d) {
 function monthLabel(key) {
   const [y, m] = key.split('-').map(Number);
   const d = new Date(y, m - 1, 1);
-  return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+  return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { month: 'long', year: 'numeric' });
 }
 
 function dateLabel(iso) {
   const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(S.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function newKey() {
