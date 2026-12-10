@@ -6,6 +6,7 @@ const path = require('node:path');
 const C = require('./lib/core');
 const R1 = require('./lib/routes1');
 const R2 = require('./lib/routes2');
+const R3 = require('./lib/routes3');
 
 const PORT = Number(process.env.PORT || 10000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -76,6 +77,23 @@ const ROUTES = [
   ['GET', /^\/api\/reports\/monthly$/, R2.reportMonthly],
   ['GET', /^\/api\/reports\/categories$/, R2.reportCategories],
   ['GET', /^\/api\/export\.csv$/, R2.exportCsv],
+  ['GET', /^\/api\/budgets$/, R3.listBudgets],
+  ['POST', /^\/api\/budgets$/, R3.saveBudget],
+  ['DELETE', /^\/api\/budgets\/([^/]+)$/, R3.deleteBudget, ['id']],
+  ['GET', /^\/api\/debts$/, R3.listDebts],
+  ['POST', /^\/api\/debts$/, R3.createDebt],
+  ['POST', /^\/api\/debts\/([^/]+)\/pay$/, R3.payInstallment, ['id']],
+  ['DELETE', /^\/api\/debts\/([^/]+)$/, R3.deleteDebt, ['id']],
+  ['GET', /^\/api\/goals$/, R3.listGoals],
+  ['POST', /^\/api\/goals$/, R3.createGoal],
+  ['POST', /^\/api\/goals\/([^/]+)\/contribute$/, R3.contributeGoal, ['id']],
+  ['DELETE', /^\/api\/goals\/([^/]+)$/, R3.deleteGoal, ['id']],
+  ['GET', /^\/api\/subs$/, R3.listSubs],
+  ['POST', /^\/api\/subs$/, R3.createSub],
+  ['PATCH', /^\/api\/subs\/([^/]+)$/, R3.updateSub, ['id']],
+  ['POST', /^\/api\/subs\/([^/]+)\/pay$/, R3.paySub, ['id']],
+  ['DELETE', /^\/api\/subs\/([^/]+)$/, R3.deleteSub, ['id']],
+  ['GET', /^\/api\/alerts$/, R3.alerts],
 ];
 
 const server = http.createServer(async (req, res) => {

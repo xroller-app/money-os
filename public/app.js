@@ -46,6 +46,15 @@ const I18N = {
     confirm_delete_cat: 'نحذف التصنيف ده؟ القيود القديمة هتفضل زي ما هي.',
     password_changed: 'اتغيرت', need_login: 'سجل الدخول تاني', saved_ok: 'تم',
     amount_hint: 'مثال: 1250.50', transfer_note: 'التحويل مش دخل ولا مصروف، بيحرك فلوس بين حساباتك.',
+    nav_planning: 'التخطيط', tab_budgets: 'الميزانيات', tab_debts: 'الديون والأقساط', tab_goals: 'أهداف الادخار', tab_subs: 'الاشتراكات',
+    add_budget: 'إضافة ميزانية', budget_of: 'ميزانية', spent_of: 'من', add_debt: 'إضافة دين', debt_owe: 'عليّا', debt_owed: 'ليّا',
+    party: 'الطرف', installments_count: 'عدد الأقساط', pay_installment: 'سداد القسط', remaining: 'المتبقي', next_due: 'الاستحقاق القادم',
+    add_goal: 'إضافة هدف', target_amount: 'المبلغ المستهدف', contribute: 'إضافة مبلغ', goal_saved: 'المدخر',
+    add_sub: 'إضافة اشتراك', cycle: 'الدورة', weekly: 'أسبوعي', monthly: 'شهري', quarterly: 'ربع سنوي', yearly: 'سنوي',
+    pay_now: 'سداد الآن', alerts: 'تنبيهات', budget_over: 'تعديت الميزانية', budget_near: 'قربت من حد الميزانية',
+    installment_due: 'قسط مستحق', sub_due: 'اشتراك مستحق', goal_reached: 'وصلت لهدفك', paid: 'مسدد',
+    confirm_del: 'متأكد من الحذف؟', no_budgets: 'مفيش ميزانيات بعد', no_debts: 'مفيش ديون مسجلة', no_goals: 'مفيش أهداف بعد', no_subs: 'مفيش اشتراكات',
+    active: 'نشط', paused: 'موقوف',
     entries: 'قيود', of: 'من', page: 'صفحة', next: 'التالي', prev: 'السابق',
   },
   en: {
@@ -92,6 +101,15 @@ const I18N = {
     confirm_delete_cat: 'Delete this category? Past entries keep their history.',
     password_changed: 'Updated', need_login: 'Please sign in again', saved_ok: 'Done',
     amount_hint: 'e.g. 1250.50', transfer_note: 'A transfer is neither income nor expense: it moves money between your accounts.',
+    nav_planning: 'Planning', tab_budgets: 'Budgets', tab_debts: 'Debts', tab_goals: 'Savings goals', tab_subs: 'Subscriptions',
+    add_budget: 'Add budget', budget_of: 'Budget', spent_of: 'of', add_debt: 'Add debt', debt_owe: 'I owe', debt_owed: 'Owed to me',
+    party: 'Party', installments_count: 'Installments', pay_installment: 'Pay installment', remaining: 'Remaining', next_due: 'Next due',
+    add_goal: 'Add goal', target_amount: 'Target amount', contribute: 'Contribute', goal_saved: 'Saved',
+    add_sub: 'Add subscription', cycle: 'Cycle', weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly',
+    pay_now: 'Pay now', alerts: 'Alerts', budget_over: 'Over budget', budget_near: 'Near budget limit',
+    installment_due: 'Installment due', sub_due: 'Subscription due', goal_reached: 'Goal reached', paid: 'Paid',
+    confirm_del: 'Delete this?', no_budgets: 'No budgets yet', no_debts: 'No debts recorded', no_goals: 'No goals yet', no_subs: 'No subscriptions',
+    active: 'Active', paused: 'Paused',
     entries: 'entries', of: 'of', page: 'Page', next: 'Next', prev: 'Prev',
   },
 };
@@ -307,6 +325,7 @@ async function loadAll() {
 
 const TITLES = {
   dashboard: ['nav_dashboard', 'this_month'],
+  planning: ['nav_planning', ''],
   transactions: ['nav_transactions', ''],
   accounts: ['nav_accounts', ''],
   categories: ['nav_categories', ''],
@@ -330,6 +349,7 @@ async function navigate(route) {
     if (route === 'transactions') await renderTransactions(view);
     if (route === 'accounts') await renderAccounts(view);
     if (route === 'categories') await renderCategories(view);
+    if (route === 'planning') await renderPlanning(view);
     if (route === 'reports') await renderReports(view);
     if (route === 'settings') await renderSettings(view);
   } catch (err) {
@@ -380,6 +400,7 @@ async function renderDashboard(view) {
   const recent = (list.entries || []).map(entryRow).join('') || '<div class="empty">' + esc(t('no_data')) + '</div>';
 
   view.innerHTML =
+    '<div id="alertsHost"></div>' +
     '<div class="grid hero-grid">' +
       '<div class="card balance-card">' +
         '<div class="bc-top"><span>' + esc(t('total_balance')) + '</span><span class="pill">' + esc(monthLabel(mk)) + '</span></div>' +
@@ -397,6 +418,7 @@ async function renderDashboard(view) {
       '<div class="card card-pad"><div class="card-head"><h3>' + esc(t('six_months')) + '</h3></div><div class="chart">' + bars + '</div>' +
       '<div class="legend"><span><i class="lg in"></i>' + esc(t('income')) + '</span><span><i class="lg ex"></i>' + esc(t('expense')) + '</span></div></div>' +
     '</div>';
+  renderAlerts($('#alertsHost'));
   const goAll = $('#goAll');
   if (goAll) goAll.addEventListener('click', () => navigate('transactions'));
   view.querySelectorAll('[data-entry]').forEach((b) => b.addEventListener('click', () => openEntry(b.dataset.entry)));
@@ -790,6 +812,8 @@ async function openEntry(id) {
 document.addEventListener('DOMContentLoaded', () => {
   $$('#nav button, #tabbar button[data-route]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.route)));
   $('#addBtn').addEventListener('click', () => openEntryForm('expense'));
+  const sb = $('#settingsBtn');
+  if (sb) sb.addEventListener('click', () => navigate('settings'));
   $('#tabAdd').addEventListener('click', () => openEntryForm('expense'));
   $('#langBtn').addEventListener('click', async () => {
     const next = S.lang === 'ar' ? 'en' : 'ar';
@@ -803,3 +827,186 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('hashchange', () => navigate(location.hash.replace('#/', '') || 'dashboard'));
   boot();
 });
+
+/* ---------------- planning (phase 2) ---------------- */
+function progress(pct, color) {
+  const p = Math.max(0, Math.min(100, pct));
+  return '<div class="cb-track"><span style="width:' + p + '%;background:' + (color || 'var(--gold)') + '"></span></div>';
+}
+
+async function renderPlanning(view) {
+  const [b, d, g, s] = await Promise.all([api('/api/budgets'), api('/api/debts'), api('/api/goals'), api('/api/subs')]);
+  const budgetRows = (b.budgets || []).map((x) =>
+    '<div class="plan-row"><div class="pr-top"><span>' + esc(catName(x)) + '</span>' +
+    '<b class="num ' + (x.pct >= 100 ? 'neg' : '') + '">' + fmt(x.spent) + ' / ' + fmt(x.amount) + '</b></div>' +
+    progress(x.pct, x.pct >= 100 ? 'var(--neg)' : x.pct >= 80 ? '#E0A458' : 'var(--pos)') +
+    '<div class="pr-foot"><i class="muted">' + x.pct + '%</i><button class="link danger" data-del-budget="' + x.id + '">' + esc(t('delete')) + '</button></div></div>').join('');
+
+  const debtRows = (d.debts || []).map((x) =>
+    '<div class="plan-row"><div class="pr-top"><span>' + esc(x.party) + ' <i class="pill sm">' + esc(x.direction === 'owe' ? t('debt_owe') : t('debt_owed')) + '</i></span>' +
+    '<b class="num ' + (x.direction === 'owe' ? 'neg' : 'pos') + '">' + fmt(x.remaining) + '</b></div>' +
+    '<div class="pr-foot"><i class="muted">' + esc(t('remaining')) + ' · ' + esc(t('paid')) + ' ' + x.paid_count + '/' + x.installments.length +
+    (x.next_due ? ' · ' + esc(t('next_due')) + ' ' + esc(dateLabel(x.next_due)) : '') + '</i>' +
+    (x.status === 'open' ? '<button class="btn btn-ghost btn-sm" data-pay-debt="' + x.id + '">' + esc(t('pay_installment')) + '</button>' : '<i class="pill sm">' + esc(t('paid')) + '</i>') +
+    '</div></div>').join('');
+
+  const goalRows = (g.goals || []).map((x) =>
+    '<div class="plan-row"><div class="pr-top"><span>' + esc(x.name) + '</span><b class="num">' + fmt(x.saved) + ' / ' + fmt(x.target) + '</b></div>' +
+    progress(x.pct, 'var(--gold2)') +
+    '<div class="pr-foot"><i class="muted">' + x.pct + '%' + (x.target_date ? ' · ' + esc(dateLabel(x.target_date)) : '') + '</i>' +
+    '<button class="btn btn-ghost btn-sm" data-contrib="' + x.id + '">' + esc(t('contribute')) + '</button></div></div>').join('');
+
+  const subRows = (s.subscriptions || []).map((x) =>
+    '<div class="plan-row"><div class="pr-top"><span>' + esc(x.name) + ' <i class="pill sm">' + esc(t(x.cycle)) + '</i></span><b class="num">' + fmt(x.amount) + '</b></div>' +
+    '<div class="pr-foot"><i class="muted">' + esc(t('next_due')) + ' ' + esc(dateLabel(x.next_due)) + '</i>' +
+    '<span class="pr-actions"><button class="btn btn-ghost btn-sm" data-pay-sub="' + x.id + '">' + esc(t('pay_now')) + '</button>' +
+    '<button class="icon-btn sm danger" data-del-sub="' + x.id + '">' + icon('trash') + '</button></span></div></div>').join('');
+
+  const card = (title, addLabel, addAttr, rows, empty) =>
+    '<div class="card card-pad"><div class="card-head"><h3>' + esc(title) + '</h3>' +
+    '<button class="btn btn-ghost btn-sm" ' + addAttr + '>' + icon('plus') + '<span>' + esc(addLabel) + '</span></button></div>' +
+    '<div class="plan-list">' + (rows || '<div class="empty">' + esc(empty) + '</div>') + '</div></div>';
+
+  view.innerHTML = '<div class="grid two">' +
+    card(t('tab_budgets'), t('add_budget'), 'data-add="budget"', budgetRows, t('no_budgets')) +
+    card(t('tab_debts'), t('add_debt'), 'data-add="debt"', debtRows, t('no_debts')) +
+    card(t('tab_goals'), t('add_goal'), 'data-add="goal"', goalRows, t('no_goals')) +
+    card(t('tab_subs'), t('add_sub'), 'data-add="sub"', subRows, t('no_subs')) +
+    '</div>';
+
+  view.querySelectorAll('[data-add]').forEach((b2) => b2.addEventListener('click', () => {
+    const kind = b2.dataset.add;
+    if (kind === 'budget') budgetForm();
+    if (kind === 'debt') debtForm();
+    if (kind === 'goal') goalForm();
+    if (kind === 'sub') subForm();
+  }));
+  view.querySelectorAll('[data-del-budget]').forEach((b2) => b2.addEventListener('click', async () => {
+    if (!confirm(t('confirm_del'))) return;
+    await api('/api/budgets/' + b2.dataset.delBudget, { method: 'DELETE' }); navigate('planning');
+  }));
+  view.querySelectorAll('[data-pay-debt]').forEach((b2) => b2.addEventListener('click', async () => {
+    try {
+      await api('/api/debts/' + b2.dataset.payDebt + '/pay', { method: 'POST', body: {}, headers: { 'Idempotency-Key': newKey() } });
+      await loadAll(); navigate('planning'); toast(t('saved'));
+    } catch (e) { toast(t('error'), 'err'); }
+  }));
+  view.querySelectorAll('[data-contrib]').forEach((b2) => b2.addEventListener('click', () => contributeForm(b2.dataset.contrib)));
+  view.querySelectorAll('[data-pay-sub]').forEach((b2) => b2.addEventListener('click', async () => {
+    try {
+      await api('/api/subs/' + b2.dataset.paySub + '/pay', { method: 'POST', body: {}, headers: { 'Idempotency-Key': newKey() } });
+      await loadAll(); navigate('planning'); toast(t('saved'));
+    } catch (e) { toast(t('error'), 'err'); }
+  }));
+  view.querySelectorAll('[data-del-sub]').forEach((b2) => b2.addEventListener('click', async () => {
+    if (!confirm(t('confirm_del'))) return;
+    await api('/api/subs/' + b2.dataset.delSub, { method: 'DELETE' }); navigate('planning');
+  }));
+}
+
+function sheetWrap(title, inner, submitLabel) {
+  return '<form class="sheet-form" id="planForm"><div class="sheet-head"><h3>' + esc(title) + '</h3>' +
+    '<button type="button" class="icon-btn" data-x>' + icon('close') + '</button></div>' + inner +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-x>' + esc(t('cancel')) + '</button>' +
+    '<button class="btn btn-gold" type="submit">' + esc(submitLabel || t('save')) + '</button></div></form>';
+}
+
+function bindSheetForm(handler) {
+  openSheet(handler.html);
+  $$('[data-x]').forEach((b) => b.addEventListener('click', closeSheet));
+  $('#planForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      await handler.submit(e.target);
+      closeSheet(); await loadAll(); navigate('planning'); toast(t('saved'));
+    } catch (err) { toast(t('error'), 'err'); btn.disabled = false; }
+  });
+}
+
+function accSelect(name) {
+  return '<select name="' + name + '">' + S.accounts.map((a) => '<option value="' + a.id + '">' + esc(a.name) + '</option>').join('') + '</select>';
+}
+
+function budgetForm() {
+  const cats = S.categories.filter((c) => c.kind === 'expense');
+  bindSheetForm({
+    html: sheetWrap(t('add_budget'),
+      '<label><span>' + esc(t('category')) + '</span><select name="category_id">' + cats.map((c) => '<option value="' + c.id + '">' + esc(catName(c)) + '</option>').join('') + '</select></label>' +
+      '<label><span>' + esc(t('amount')) + '</span><input name="amount" inputmode="decimal" required placeholder="0.00"></label>'),
+    submit: (f) => api('/api/budgets', { method: 'POST', body: { category_id: f.category_id.value, amount: f.amount.value } }),
+  });
+}
+
+function debtForm() {
+  bindSheetForm({
+    html: sheetWrap(t('add_debt'),
+      '<label><span>' + esc(t('other')) + '</span><select name="direction"><option value="owe">' + esc(t('debt_owe')) + '</option><option value="owed">' + esc(t('debt_owed')) + '</option></select></label>' +
+      '<label><span>' + esc(t('party')) + '</span><input name="party" required maxlength="80"></label>' +
+      '<label><span>' + esc(t('amount')) + '</span><input name="total" inputmode="decimal" required placeholder="0.00"></label>' +
+      '<label><span>' + esc(t('installments_count')) + '</span><input name="installments" type="number" min="1" max="120" value="1"></label>' +
+      '<label><span>' + esc(t('date')) + '</span><input name="start_date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></label>' +
+      '<label><span>' + esc(t('account')) + '</span>' + accSelect('account_id') + '</label>'),
+    submit: (f) => api('/api/debts', { method: 'POST', headers: { 'Idempotency-Key': newKey() }, body: {
+      direction: f.direction.value, party: f.party.value, total: f.total.value,
+      installments: f.installments.value, start_date: f.start_date.value, account_id: f.account_id.value } }),
+  });
+}
+
+function goalForm() {
+  bindSheetForm({
+    html: sheetWrap(t('add_goal'),
+      '<label><span>' + esc(t('name')) + '</span><input name="name" required maxlength="80"></label>' +
+      '<label><span>' + esc(t('target_amount')) + '</span><input name="target" inputmode="decimal" required placeholder="0.00"></label>' +
+      '<label><span>' + esc(t('date')) + '</span><input name="target_date" type="date"></label>' +
+      '<label><span>' + esc(t('account')) + '</span>' + accSelect('account_id') + '</label>'),
+    submit: (f) => api('/api/goals', { method: 'POST', body: {
+      name: f.name.value, target: f.target.value, target_date: f.target_date.value || null, account_id: f.account_id.value } }),
+  });
+}
+
+function contributeForm(goalId) {
+  bindSheetForm({
+    html: sheetWrap(t('contribute'),
+      '<label><span>' + esc(t('amount')) + '</span><input name="amount" inputmode="decimal" required placeholder="0.00"></label>' +
+      '<label><span>' + esc(t('from_account')) + '</span>' + accSelect('from_account_id') + '</label>'),
+    submit: (f) => api('/api/goals/' + goalId + '/contribute', { method: 'POST', headers: { 'Idempotency-Key': newKey() },
+      body: { amount: f.amount.value, from_account_id: f.from_account_id.value } }),
+  });
+}
+
+function subForm() {
+  const cats = S.categories.filter((c) => c.kind === 'expense');
+  bindSheetForm({
+    html: sheetWrap(t('add_sub'),
+      '<label><span>' + esc(t('name')) + '</span><input name="name" required maxlength="80"></label>' +
+      '<label><span>' + esc(t('amount')) + '</span><input name="amount" inputmode="decimal" required placeholder="0.00"></label>' +
+      '<label><span>' + esc(t('cycle')) + '</span><select name="cycle">' +
+        ['monthly', 'quarterly', 'yearly', 'weekly'].map((c) => '<option value="' + c + '">' + esc(t(c)) + '</option>').join('') + '</select></label>' +
+      '<label><span>' + esc(t('next_due')) + '</span><input name="next_due" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></label>' +
+      '<label><span>' + esc(t('category')) + '</span><select name="category_id"><option value="">—</option>' +
+        cats.map((c) => '<option value="' + c.id + '">' + esc(catName(c)) + '</option>').join('') + '</select></label>' +
+      '<label><span>' + esc(t('account')) + '</span>' + accSelect('account_id') + '</label>'),
+    submit: (f) => api('/api/subs', { method: 'POST', headers: { 'Idempotency-Key': newKey() }, body: {
+      name: f.name.value, amount: f.amount.value, cycle: f.cycle.value, next_due: f.next_due.value,
+      category_id: f.category_id.value || null, account_id: f.account_id.value } }),
+  });
+}
+
+async function renderAlerts(container) {
+  try {
+    const out = await api('/api/alerts');
+    const list = out.alerts || [];
+    if (!list.length) { container.innerHTML = ''; return; }
+    const label = (a) => {
+      if (a.kind === 'budget_over' || a.kind === 'budget_near') return t(a.kind) + ': ' + (S.lang === 'ar' ? a.name_ar : a.name_en) + ' (' + a.pct + '%)';
+      if (a.kind === 'installment_due') return t('installment_due') + ': ' + a.party + ' — ' + fmt(a.amount) + ' · ' + dateLabel(a.due_date);
+      if (a.kind === 'sub_due') return t('sub_due') + ': ' + a.name + ' — ' + fmt(a.amount) + ' · ' + dateLabel(a.due_date);
+      if (a.kind === 'goal_reached') return t('goal_reached') + ': ' + a.name;
+      return '';
+    };
+    container.innerHTML = '<div class="alerts">' + list.slice(0, 6).map((a) =>
+      '<div class="alert ' + (a.severity === 'high' ? 'hi' : '') + '">' + icon('bolt') + '<span>' + esc(label(a)) + '</span></div>').join('') + '</div>';
+  } catch (e) { container.innerHTML = ''; }
+}
