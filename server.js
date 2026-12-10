@@ -44,7 +44,7 @@ function serveStatic(req, res, pathname) {
     const isHtml = ext === '.html';
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': isHtml ? 'no-cache' : 'public, max-age=300',
+      'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
       'X-Frame-Options': 'SAMEORIGIN',
