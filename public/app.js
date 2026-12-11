@@ -1200,62 +1200,21 @@ async function loadPdfJs() {
   return mod;
 }
 
-function normDate(s) {
-  const t = String(s || '').trim();
-  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return t;
-  m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
-  if (m) {
-    const d = String(m[1]).padStart(2, '0');
-    const mo = String(m[2]).padStart(2, '0');
-    return m[3] + '-' + mo + '-' + d;
-  }
-  m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})$/);
-  if (m) return '20' + m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
-  return '';
-}
-
-function parseStatementLines(lines) {
-  const rows = [];
-  lines.forEach((line) => {
-    const tokens = line.split(/\s+/).filter(Boolean);
-    const dateTok = tokens.find((t) => normDate(t));
-    if (!dateTok) return;
-    const date = normDate(dateTok);
-    const nums = [];
-    tokens.forEach((t) => {
-      const clean = t.replace(/[^\d.,-]/g, '');
-      if (/^-?\d{1,3}(,\d{3})*(\.\d{1,3})?$/.test(clean) && clean !== '') nums.push(clean);
-    });
-    if (nums.length < 2) return;
-    const balance = nums[nums.length - 1];
-    const amount = nums[nums.length - 2];
-    const desc = tokens.filter((t) => t !== dateTok && !nums.includes(t)).join(' ').trim();
-    rows.push({ date, description: desc || 'حركة من الكشف', amount, balance });
-  });
-  return rows;
-}
-
 async function extractStatementRows(file) {
+  if (!window.StatementParser) throw new Error('parser_missing');
   const pdfjs = await loadPdfJs();
   const buf = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: buf }).promise;
-  const lines = [];
-  for (let p = 1; p <= Math.min(doc.numPages, 40); p++) {
+  const pages = [];
+  for (let p = 1; p <= Math.min(doc.numPages, 60); p++) {
     const page = await doc.getPage(p);
     const tc = await page.getTextContent();
-    const byY = new Map();
-    tc.items.forEach((it) => {
-      if (!it.str || !it.str.trim()) return;
-      const y = Math.round(it.transform[5] / 3) * 3;
-      if (!byY.has(y)) byY.set(y, []);
-      byY.get(y).push({ x: it.transform[4], s: it.str });
-    });
-    [...byY.entries()].sort((a, b) => b[0] - a[0]).forEach(([, items]) => {
-      lines.push(items.sort((a, b) => a.x - b.x).map((i) => i.s.trim()).join(' '));
-    });
+    const items = tc.items
+      .filter((it) => it.str && it.str.trim())
+      .map((it) => ({ x: it.transform[4], y: it.transform[5], str: it.str }));
+    pages.push(window.StatementParser.groupRows(items));
   }
-  return parseStatementLines(lines);
+  return window.StatementParser.parse(pages);
 }
 
 async function renderImport(view) {
