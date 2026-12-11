@@ -3,17 +3,27 @@
 Side-loaded helper app: it reads Rajhi SMS on the phone and posts them to the Money OS
 server (`POST /api/bank/sms`) with a per-device token. No bank login, no screen scraping.
 
-## Build
+## Build (release only)
 
-Needs Android SDK 34 + Gradle 8 (Android Studio, or on a build machine):
+Debug builds are not shipped: a debug APK is not debuggable-safe to hand to a user and
+Play Protect flags it. Build a signed release:
 
     cd android
+    cat > keystore.properties <<EOF
+    storeFile=/absolute/path/release.jks
+    storePassword=...
+    keyAlias=moneyos
+    keyPassword=...
+    EOF
     gradle wrapper --gradle-version 8.1.4
-    ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
-    ./gradlew assembleRelease   # sign with your own keystore before installing
+    ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
 
-Install directly (no Play Store): `adb install -r app-debug.apk`, or copy the APK to the
-phone and allow install from unknown sources.
+Check it is not debuggable: `aapt dump badging app-release.apk | grep debuggable` prints
+nothing. The app has no third-party dependencies (no AppCompat), so it needs no AppCompat
+theme and cannot crash on a missing theme.
+
+Install directly (no Play Store): `adb install -r app-release.apk`, or copy the APK to the
+phone and install it there.
 
 ## Privacy model (v2)
 

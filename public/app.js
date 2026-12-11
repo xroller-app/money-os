@@ -1348,15 +1348,8 @@ async function renderBridge(host) {
       '</form>' +
       '<div id="devToken"></div>' +
       '<hr class="hr">' +
-      '<div class="card-head"><h3>' + esc(t('apk_title')) + '</h3><span class="pill sm ok">' + esc(t('apk_ready_badge')) + '</span></div>' +
-      '<p class="hint">' + esc(t('apk_hint')) + '</p>' +
-      '<a class="btn btn-gold" href="/downloads/money-os-bridge.apk" download>' + icon('download') + '<span>' + esc(t('apk_download')) + '</span></a>' +
-      '<div class="apk-steps">' +
-        '<div>' + esc(t('apk_step1')) + '</div>' +
-        '<div>' + esc(t('apk_step2')) + '</div>' +
-        '<div>' + esc(t('apk_step3')) + '</div>' +
-        '<i class="muted">' + esc(t('apk_note')) + '</i>' +
-      '</div>' +
+      '<div class="card-head"><h3>' + esc(t('apk_title')) + '</h3><span class="pill sm bad">' + esc(t('apk_hold_badge')) + '</span></div>' +
+      '<p class="hint">' + esc(t('apk_hold')) + '</p>' +
       '<hr class="hr">' +
       '<div class="card-head"><h3>' + esc(t('sms_inbox')) + '</h3></div>' +
       '<div class="nw-rows">' + (inboxRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div>' +

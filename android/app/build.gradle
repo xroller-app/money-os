@@ -6,12 +6,40 @@ android {
         applicationId "com.moneyos.bridge"
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 4
+        versionName "1.0.0"
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        release {
+            // keystore.properties (never committed):
+            //   storeFile=/path/to/release.jks  storePassword=...  keyAlias=...  keyPassword=...
+            def props = new Properties()
+            def f = rootProject.file('keystore.properties')
+            if (f.exists()) {
+                props.load(new FileInputStream(f))
+                storeFile file(props['storeFile'])
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            debuggable false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            // debug builds are for local testing only and are never shipped
+            applicationIdSuffix ".debug"
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
 }
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.core:core:1.12.0'
 }
