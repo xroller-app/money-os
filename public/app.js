@@ -80,8 +80,8 @@ const I18N = {
     apk_title: 'تطبيق الأندرويد', apk_hint: 'التطبيق ده بيقرأ رسائل الراجحي على موبايلك ويبعتها للموقع تلقائي. مش بيطلب أي بيانات دخول للبنك.',
     apk_download: 'تحميل التطبيق (APK)', apk_step1: '١. نزّل الملف من الزرار، ولو المتصفح حذّرك اسمح بالتثبيت من مصدر غير معروف.',
     apk_step2: '٢. افتح التطبيق، والصق رابط الموقع والتوكن اللي عملته فوق.', apk_step3: '٣. اسمح بقراءة الرسائل واضغط حفظ — وبعدها كل رسالة راجحي بتوصل هنا لوحدها.',
-    apk_note: 'نسخة تجريبية (debug): لو التطبيق قفل أول مرة، ابعتلي وصف اللي حصل.',
-    apk_hold_badge: 'قيد المراجعة', apk_hold: 'تحميل التطبيق متوقف مؤقتًا لحد ما نخلّص مراجعة الخصوصية: الفلترة والتحليل هيحصلوا على الموبايل نفسه، والسيرفر مش هيستقبل أي نص رسالة — حقول الحركة بس (مبلغ، نوع، تاجر، آخر ٤ أرقام، وقت). رسائل التحقق (OTP) والرسائل الترويجية هتتجاهل على الجهاز ومش هتتبعت خالص.',
+    apk_note: 'التطبيق بيفلتر ويحلل الرسالة على الموبايل، ومش بيبعت للسيرفر غير المبلغ والنوع والتاجر وآخر ٤ أرقام والوقت. رسائل التحقق والرسائل الترويجية بتتجاهل على الجهاز. نسخة debug: لو قفل أول مرة، ابعتلي وصف اللي حصل.',
+    apk_ready_badge: 'جاهز', apk_hold_badge: 'قيد المراجعة', apk_hold: 'تحميل التطبيق متوقف مؤقتًا لحد ما نخلّص مراجعة الخصوصية: الفلترة والتحليل هيحصلوا على الموبايل نفسه، والسيرفر مش هيستقبل أي نص رسالة — حقول الحركة بس (مبلغ، نوع، تاجر، آخر ٤ أرقام، وقت). رسائل التحقق (OTP) والرسائل الترويجية هتتجاهل على الجهاز ومش هتتبعت خالص.',
   },
   en: {
     brand_sub: 'Your personal finance system',
@@ -161,8 +161,8 @@ const I18N = {
     apk_title: 'Android app', apk_hint: 'This app reads Rajhi messages on your phone and sends them here automatically. It never asks for bank login details.',
     apk_download: 'Download the app (APK)', apk_step1: '1. Download the file, and allow install from unknown sources if the browser warns you.',
     apk_step2: '2. Open the app, paste the site URL and the token you generated above.', apk_step3: '3. Allow SMS access and tap save - every Rajhi message then arrives here on its own.',
-    apk_note: 'Debug build: if the app crashes on first launch, tell me what you saw.',
-    apk_hold_badge: 'Under review', apk_hold: 'The app download is paused while we finish the privacy fix: parsing and filtering move onto the phone, and the server will only receive transaction fields (amount, kind, merchant, last 4 digits, time). Verification codes and promotional messages are dropped on the device and never sent.',
+    apk_note: 'The app filters and parses on the phone and sends only amount, kind, merchant, last 4 digits and time. Verification codes and promotions are dropped on the device. Debug build: if it crashes on first launch, tell me what you saw.',
+    apk_ready_badge: 'Ready', apk_hold_badge: 'Under review', apk_hold: 'The app download is paused while we finish the privacy fix: parsing and filtering move onto the phone, and the server will only receive transaction fields (amount, kind, merchant, last 4 digits, time). Verification codes and promotional messages are dropped on the device and never sent.',
   },
 };
 
@@ -1389,8 +1389,15 @@ async function renderBridge(host) {
       '</form>' +
       '<div id="devToken"></div>' +
       '<hr class="hr">' +
-      '<div class="card-head"><h3>' + esc(t('apk_title')) + '</h3><span class="pill sm bad">' + esc(t('apk_hold_badge')) + '</span></div>' +
-      '<p class="hint">' + esc(t('apk_hold')) + '</p>' +
+      '<div class="card-head"><h3>' + esc(t('apk_title')) + '</h3><span class="pill sm ok">' + esc(t('apk_ready_badge')) + '</span></div>' +
+      '<p class="hint">' + esc(t('apk_hint')) + '</p>' +
+      '<a class="btn btn-gold" href="/downloads/money-os-bridge.apk" download>' + icon('download') + '<span>' + esc(t('apk_download')) + '</span></a>' +
+      '<div class="apk-steps">' +
+        '<div>' + esc(t('apk_step1')) + '</div>' +
+        '<div>' + esc(t('apk_step2')) + '</div>' +
+        '<div>' + esc(t('apk_step3')) + '</div>' +
+        '<i class="muted">' + esc(t('apk_note')) + '</i>' +
+      '</div>' +
       '<hr class="hr">' +
       '<div class="card-head"><h3>' + esc(t('sms_inbox')) + '</h3></div>' +
       '<div class="nw-rows">' + (inboxRows || '<div class="empty">' + esc(t('no_data')) + '</div>') + '</div>' +
