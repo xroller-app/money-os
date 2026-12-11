@@ -15,6 +15,20 @@ Needs Android SDK 34 + Gradle 8 (Android Studio, or on a build machine):
 Install directly (no Play Store): `adb install -r app-debug.apk`, or copy the APK to the
 phone and allow install from unknown sources.
 
+## Privacy model (v2)
+
+All SMS parsing happens on the phone:
+
+* the receiver parses the message locally and keeps only `kind`, `amount`, `merchant`,
+  `last4`, `received_at`;
+* verification codes (رمز التحقق / OTP / do-not-share phrasing) and promotional messages
+  are dropped inside the receiver - they are never queued and never sent;
+* the queue stores structured fields only, never message text;
+* if parsing fails there is no fallback: nothing is sent.
+
+The server refuses any payload that carries a text field (`400 raw_text_not_accepted`) and
+keeps an audit log of exactly what each device sent.
+
 ## Setup
 
 1. In the web app: Import page -> Bank SMS bridge -> generate a device token (shown once).

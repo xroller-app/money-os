@@ -39,6 +39,7 @@ function serveStatic(req, res, pathname) {
   }
   fs.readFile(file, (err, data) => {
     if (err) {
+      if (pathname.startsWith('/downloads/')) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('not found'); return; }
       // SPA fallback
       fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (e2, html) => {
         if (e2) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); return; }
@@ -122,6 +123,7 @@ const ROUTES = [
   ['DELETE', /^\/api\/devices\/([^/]+)$/, R7.revokeDevice, ['id']],
   ['POST', /^\/api\/bank\/sms$/, R7.ingest],
   ['GET', /^\/api\/sms\/inbox$/, R7.inbox],
+  ['GET', /^\/api\/bank\/ingest-log$/, R7.ingestLog],
 ];
 
 const server = http.createServer(async (req, res) => {

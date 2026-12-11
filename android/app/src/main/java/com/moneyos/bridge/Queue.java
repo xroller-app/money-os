@@ -7,7 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Durable outgoing queue in SharedPreferences: survives reboots and offline periods. */
+/** Durable queue of structured transactions only - never message text. */
 public final class Queue {
     private static final String KEY = "queue";
     private static final int MAX = 500;
@@ -18,13 +18,15 @@ public final class Queue {
         return c.getSharedPreferences("bridge", Context.MODE_PRIVATE);
     }
 
-    public static synchronized void add(Context c, long ts, String sender, String body) {
+    public static synchronized void add(Context c, long ts, SmsParser.Tx tx) {
         try {
             JSONArray arr = new JSONArray(sp(c).getString(KEY, "[]"));
             JSONObject m = new JSONObject();
-            m.put("id", String.valueOf(ts) + "-" + Math.abs(body.hashCode()));
-            m.put("sender", sender);
-            m.put("body", body);
+            m.put("id", String.valueOf(ts) + "-" + Math.abs((tx.merchant + tx.amountMinor).hashCode()));
+            m.put("kind", tx.kind);
+            m.put("amount", tx.amountMinor);
+            m.put("merchant", tx.merchant);
+            m.put("last4", tx.last4);
             m.put("received_at", new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
                 .format(new java.util.Date(ts)));
             arr.put(m);
