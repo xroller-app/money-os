@@ -36,7 +36,7 @@ const spaceRows = await q(`SELECT id FROM fin_spaces WHERE owner_user_id IN (${u
 const spaces = spaceRows.map((r) => r.id);
 console.log('spaces:', spaces.length);
 
-const spaceTables = ['fin_journal_lines', 'fin_journal_entries', 'fin_goal_contribs', 'fin_installments', 'fin_budgets', 'fin_goals', 'fin_debts', 'fin_subs', 'fin_categories', 'fin_accounts', 'fin_members'];
+const spaceTables = ['fin_journal_lines', 'fin_journal_entries', 'fin_goal_contribs', 'fin_installments', 'fin_budgets', 'fin_goals', 'fin_debts', 'fin_subs', 'fin_categories', 'fin_accounts', 'fin_members', 'fin_statements', 'fin_import_rules', 'fin_sms_messages', 'fin_ingest_log', 'fin_devices'];
 const plan = [];
 for (const t of spaceTables) {
   const n = await q(`SELECT COUNT(*) AS n FROM ${t} WHERE space_id IN (${spaces.map(() => '?').join(',')})`, spaces);
@@ -55,6 +55,10 @@ await q(`DELETE FROM fin_spaces WHERE id IN (${spaces.map(() => '?').join(',')})
 await q(`DELETE FROM fin_sessions WHERE user_id IN (${users.map(() => '?').join(',')})`, users.map((u) => u.id));
 await q(`DELETE FROM fin_users WHERE id IN (${users.map(() => '?').join(',')})`, users.map((u) => u.id));
 
+// sweep rows left behind by deleted test spaces (any table still holding an orphaned space)
+for (const t of spaceTables) {
+  await q(`DELETE FROM ${t} WHERE space_id NOT IN (SELECT space_id FROM fin_members)`);
+}
 const left = await q("SELECT COUNT(*) AS n FROM fin_users");
 console.log('\nremaining users:', left[0].n);
 const leftE = await q('SELECT COUNT(*) AS n FROM fin_journal_entries');
